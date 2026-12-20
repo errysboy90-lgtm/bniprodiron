@@ -4,5 +4,5 @@
  * Biarkan kosong '' untuk mencoba Mode Demo Lokal di browser sebelum deploy GAS.
  */
 window.APP_CONFIG = {
-  GAS_URL: ''
+  GAS_URL: 'https://script.google.com/macros/s/AKfycbx569SN-u_yT8rz1rP8jvYFvuCVxWvwRnyBQJ6BBNXuhf_QuiqsUVJ9nxZpkKDqMw1Y/exec'
 };
