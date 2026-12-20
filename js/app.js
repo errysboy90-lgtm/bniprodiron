@@ -167,7 +167,38 @@ function restoreSession() {
   }
 }
 
+var IDLE_TIMEOUT_MS = 15 * 60 * 1000;
+var _idleTimer = null;
+var _idleBound = false;
+
+function resetIdleTimer() {
+  if (!APP_STATE.token) return;
+  clearTimeout(_idleTimer);
+  _idleTimer = setTimeout(function() {
+    if (APP_STATE.token) {
+      handleLogout();
+      showToast('Sesi berakhir otomatis karena tidak ada aktivitas selama 15 menit.');
+    }
+  }, IDLE_TIMEOUT_MS);
+}
+
+function startIdleWatcher() {
+  if (!_idleBound) {
+    ['mousemove', 'mousedown', 'keydown', 'scroll', 'touchstart', 'click'].forEach(function(evt) {
+      document.addEventListener(evt, resetIdleTimer, { passive: true });
+    });
+    _idleBound = true;
+  }
+  resetIdleTimer();
+}
+
+function stopIdleWatcher() {
+  clearTimeout(_idleTimer);
+  _idleTimer = null;
+}
+
 function handleLogout() {
+  stopIdleWatcher();
   localStorage.removeItem('bni_plantops_sess');
   localStorage.removeItem('bni_bootstrap_cache');
   API.clearSwr();
@@ -180,6 +211,7 @@ function handleLogout() {
 function enterWorkspace() {
   document.getElementById('landing-view').classList.add('hidden');
   document.getElementById('app-view').classList.remove('hidden');
+  startIdleWatcher();
 
   // Instant UX: muat snapshot localStorage seketika (0ms), lalu sinkronisasi latar belakang
   var cached = localStorage.getItem('bni_bootstrap_cache');
