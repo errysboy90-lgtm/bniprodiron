@@ -535,7 +535,7 @@
               <input type="text" id="pjb-jabatan" placeholder="Jabatan" required>
               <input type="text" id="pjb-nip" placeholder="NIP" required>
               <input type="text" id="pjb-email" placeholder="Email Google" required>
-              <input type="password" id="pjb-pin" placeholder="PIN 6 Digit" pattern="\d{6}" maxlength="6" required>
+              <div class="pass-wrap"><input type="password" id="pjb-pin" placeholder="PIN 6 Digit" pattern="\d{6}" maxlength="6" required><button type="button" class="pass-eye-btn" onclick="togglePass('pjb-pin')" aria-label="Lihat PIN"><i data-lucide="eye"></i></button></div>
               <button type="submit" class="btn-amber">Tambah Pejabat</button>
             </form>
             <form class="form-grid" onsubmit="submitScanAndSaveTpl(event)">
@@ -550,21 +550,44 @@
 
         <!-- TAB: PENGGUNA & AUDIT LOG -->
         <section id="tab-pengguna" class="tab-panel">
-          <div class="card superadmin-only hidden">
-            <div class="card-head"><h3>Manajemen Akun Pengguna</h3><button type="button" class="btn-danger btn-sm" onclick="confirmResetDB()">Reset Database Bersih</button></div>
-            <form class="form-grid" onsubmit="submitSaveUser(event)">
-              <input type="text" id="usr-nik" placeholder="NIK (cth: BNI-0102)" required>
-              <input type="text" id="usr-nama" placeholder="Nama Lengkap" required>
-              <select id="usr-role"><option value="Admin">Admin (Terbatas)</option><option value="Operator Produksi">Operator Produksi</option><option value="Quality Control (QC)">Quality Control (QC)</option><option value="Logistik & Gudang">Logistik &amp; Gudang</option><option value="Superadmin">Superadmin</option></select>
-              <input type="password" id="usr-pass" placeholder="Sandi (Min. 6 karakter)" minlength="6" required>
-              <input type="text" id="usr-shift" value="Shift 1">
-              <button type="submit" class="btn-amber">Simpan Akun</button>
-            </form>
-          </div>
           <div class="card">
-            <div class="card-head"><h3>Daftar Pengguna Sistem</h3></div>
-            <div class="table-wrap"><table class="data-table"><thead><tr><th>ID</th><th>NIK</th><th>Nama</th><th>Peran</th><th>Shift</th><th>Status</th><th>Proteksi</th></tr></thead><tbody id="user-tbody"></tbody></table></div>
+            <div class="card-head">
+              <h3>Manajemen Akun Pengguna</h3>
+              <button type="button" class="btn-amber superadmin-only hidden" onclick="openUserModal()"><i data-lucide="user-plus"></i> Tambah Pengguna Baru</button>
+            </div>
+            <div class="table-wrap"><table class="data-table"><thead><tr><th>ID</th><th>Nama</th><th>Peran</th><th>Status</th><th>Proteksi</th><th>Aksi</th></tr></thead><tbody id="user-tbody"></tbody></table></div>
           </div>
+
+          <div class="card superadmin-only hidden">
+            <div class="card-head">
+              <div>
+                <h3 style="color:#FCA5A5;">Hapus Data per Modul</h3>
+                <p class="muted">Khusus Superadmin. Pilih modul sesuai menu sidebar untuk menghapus seluruh datanya secara permanen.</p>
+              </div>
+            </div>
+            <div style="display:flex;flex-direction:column;gap:12px;max-width:520px;">
+              <label style="font-size:13px;font-weight:600;">Pilih Data Modul (Sidebar)
+                <select id="hapus-modul-select" style="width:100%;margin-top:6px;">
+                  <option value="">-- Pilih Modul --</option>
+                  <option value="SPK_Produksi">Perintah Produksi (SPK)</option>
+                  <option value="Surat_Jalan">Surat Jalan</option>
+                  <option value="Bahan_Baku">Bahan Baku &amp; ROP</option>
+                  <option value="Purchase_Request">Purchase Request (PR)</option>
+                  <option value="Master_Produk">Master Produk</option>
+                  <option value="BOM_Resep">BOM Resep &amp; HPP</option>
+                  <option value="Kapasitas_Produksi">Kapasitas Produksi</option>
+                  <option value="DE_Dokumen">Surat Menyurat (Doc Engine)</option>
+                  <option value="Audit_Log">Audit Log</option>
+                </select>
+              </label>
+              <div>
+                <button type="button" class="btn-danger-outline" onclick="confirmDeleteModuleData()">
+                  <i data-lucide="trash-2"></i> Hapus Data Modul Terpilih
+                </button>
+              </div>
+            </div>
+          </div>
+
           <div class="card">
             <div class="card-head"><h3>Audit Log Sistem (Maks. 200 Entri Terbaru)</h3></div>
             <div class="table-wrap"><table class="data-table"><thead><tr><th>Timestamp (WIB)</th><th>Aktor</th><th>Aksi</th><th>Detail</th><th>Status</th></tr></thead><tbody id="audit-tbody"></tbody></table></div>
@@ -574,11 +597,59 @@
         <!-- TAB: PENGATURAN, RAHASIA SCRIPT PROPERTIES & MIGRASI (SUPERADMIN) -->
         <section id="tab-pengaturan" class="tab-panel">
           <div class="card">
+            <div class="card-head"><h3>Data Perusahaan</h3></div>
+            <form class="form-grid" onsubmit="submitSaveCompany(event)">
+              <input type="text" id="set-inst-nama" placeholder="Nama Perusahaan" required>
+              <input type="text" id="set-inst-kode" placeholder="ID Pabrik (cth: #PLANT-BOGOR-01)" required>
+              <input type="text" id="set-inst-alamat" placeholder="Alamat Pabrik" required>
+              <input type="text" id="set-inst-telp" placeholder="Kontak / Telepon Perusahaan">
+              <button type="submit" class="btn-amber">Simpan Data Perusahaan</button>
+            </form>
+          </div>
+
+          <div class="card">
+            <div class="card-head">
+              <div>
+                <h3>Penyimpanan Email &amp; Google Drive</h3>
+                <p class="muted">Atur akun email notifikasi &amp; ID folder Google Drive tempat menyimpan seluruh berkas upload dan ekspor.</p>
+              </div>
+            </div>
+            <form onsubmit="submitSaveStorage(event)" style="display:flex;flex-direction:column;gap:12px;">
+              <label style="font-size:12px;">Email Penyimpanan / Notifikasi<input type="text" id="set-email" placeholder="admin@perusahaan.com" style="width:100%;margin-top:4px;"></label>
+              <label style="font-size:12px;">ID Folder Root Google Drive<input type="text" id="set-root-folder" placeholder="ID Folder Root Drive" style="width:100%;margin-top:4px;"></label>
+              <div class="form-grid">
+                <label style="font-size:12px;">ID Folder Uploads<input type="text" id="set-uploads-folder" placeholder="ID Folder Uploads" style="width:100%;margin-top:4px;"></label>
+                <label style="font-size:12px;">ID Folder Exports<input type="text" id="set-exports-folder" placeholder="ID Folder Exports" style="width:100%;margin-top:4px;"></label>
+              </div>
+              <div class="muted">Database Sheets ID: <span id="set-ss-id" class="mono">-</span></div>
+              <div><button type="submit" class="btn-cyan">Simpan Pengaturan Penyimpanan</button></div>
+            </form>
+          </div>
+
+          <div class="card">
+            <div class="card-head"><h3>Pejabat Penandatangan</h3></div>
+            <form class="form-grid" onsubmit="submitAddPejabatSettings(event)" style="margin-bottom:12px;">
+              <input type="text" id="set-pjb-nama" placeholder="Nama Pejabat" required>
+              <input type="text" id="set-pjb-jabatan" placeholder="Jabatan" required>
+              <input type="text" id="set-pjb-nip" placeholder="NIP" required>
+              <input type="text" id="set-pjb-email" placeholder="Email Google" required>
+              <div class="pass-wrap"><input type="password" id="set-pjb-pin" placeholder="PIN 6 Digit" pattern="\d{6}" maxlength="6" required><button type="button" class="pass-eye-btn" onclick="togglePass('set-pjb-pin')" aria-label="Lihat PIN"><i data-lucide="eye"></i></button></div>
+              <button type="submit" class="btn-amber">Tambah Pejabat</button>
+            </form>
+            <div class="table-wrap"><table class="data-table"><thead><tr><th>ID</th><th>Nama</th><th>Jabatan</th><th>NIP</th><th>Email</th><th>Status</th></tr></thead><tbody id="pjb-settings-tbody"></tbody></table></div>
+          </div>
+
+          <div class="card">
+            <div class="card-head"><h3>Pengaturan Tersimpan</h3></div>
+            <div class="table-wrap"><table class="data-table"><thead><tr><th>Kunci Pengaturan</th><th>Nilai Tersimpan</th><th>Keterangan</th></tr></thead><tbody id="saved-settings-tbody"></tbody></table></div>
+          </div>
+
+          <div class="card">
             <div class="card-head"><h3>Rahasia Aplikasi (Script Properties — Tersamar)</h3></div>
             <form class="form-grid" onsubmit="submitSaveSecrets(event)">
-              <input type="password" id="sec-fonnte" placeholder="FONNTE_TOKEN (Kosong = tetap)">
+              <div class="pass-wrap"><input type="password" id="sec-fonnte" placeholder="FONNTE_TOKEN (Kosong = tetap)"><button type="button" class="pass-eye-btn" onclick="togglePass('sec-fonnte')" aria-label="Lihat Token"><i data-lucide="eye"></i></button></div>
               <input type="text" id="sec-sender" placeholder="WHATSAPP_SENDER">
-              <input type="password" id="sec-webhook" placeholder="WEBHOOK_SECRET">
+              <div class="pass-wrap"><input type="password" id="sec-webhook" placeholder="WEBHOOK_SECRET"><button type="button" class="pass-eye-btn" onclick="togglePass('sec-webhook')" aria-label="Lihat Secret"><i data-lucide="eye"></i></button></div>
               <input type="text" id="sec-docurl" placeholder="DOC_CENTER_URL">
               <button type="submit" class="btn-amber">Simpan ke Script Properties</button>
             </form>

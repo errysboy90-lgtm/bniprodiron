@@ -115,10 +115,11 @@ function openWorkstationModal() {
     '<option value="WS-LINI-BEUGEL">WS-LINI-BEUGEL</option><option value="WS-LINI-ARM-BRACE">WS-LINI-ARM-BRACE</option><option value="WS-LINI-KLEM">WS-LINI-KLEM</option>' +
     '<option value="WS-QC-LAB">WS-QC-LAB</option><option value="WS-GUDANG">WS-GUDANG</option></select></label>' +
     '<label style="font-size:12px;">NIK Operator<input type="text" id="m-login-nik" value="BNI-0001" required style="width:100%;margin-top:4px;"></label>' +
-    '<label style="font-size:12px;">Kata Sandi<input type="password" id="m-login-pass" placeholder="Masukkan kata sandi" required style="width:100%;margin-top:4px;"></label>' +
+    '<label style="font-size:12px;">Kata Sandi<div class="pass-wrap" style="margin-top:4px;"><input type="password" id="m-login-pass" placeholder="Masukkan kata sandi" required><button type="button" class="pass-eye-btn" onclick="togglePass(\'m-login-pass\')" aria-label="Lihat Sandi"><i data-lucide="eye"></i></button></div></label>' +
     '<div id="m-login-err" class="lp-login-error hidden"></div>' +
     '<button type="submit" class="btn-amber">Masuk ke Workspace</button></form>';
   document.getElementById('app-modal').classList.remove('hidden');
+  if (window.lucide) lucide.createIcons();
 }
 
 function handleLogin(e, mode) {
@@ -255,6 +256,7 @@ function renderAllModules() {
   renderSJTable();
   renderDocEngineModule();
   renderUsersAndAudit();
+  renderPengaturanModule();
   renderSecretsStatus();
   if (document.getElementById('bom-rows-container').children.length === 0) addBomRow();
   if (window.lucide) lucide.createIcons();
@@ -743,9 +745,10 @@ function openSignDocModal(docId) {
   document.getElementById('modal-body').innerHTML =
     '<form onsubmit="submitSignDoc(event,\'' + escapeHtml(docId) + '\')" class="form-grid">' +
     '<select id="sign-pjb" required>' + opts + '</select>' +
-    '<input type="password" id="sign-pin" placeholder="PIN 6 Digit" maxlength="6" required>' +
+    '<div class="pass-wrap"><input type="password" id="sign-pin" placeholder="PIN 6 Digit" maxlength="6" required><button type="button" class="pass-eye-btn" onclick="togglePass(\'sign-pin\')" aria-label="Lihat PIN"><i data-lucide="eye"></i></button></div>' +
     '<button type="submit" class="btn-amber">Tandatangani &amp; Terbitkan</button></form>';
   document.getElementById('app-modal').classList.remove('hidden');
+  if (window.lucide) lucide.createIcons();
 }
 
 function submitSignDoc(e, docId) {
@@ -798,28 +801,142 @@ function submitScanAndSaveTpl(e) {
 
 function renderUsersAndAudit() {
   var d = APP_STATE.data;
-  document.getElementById('user-tbody').innerHTML = d.pengguna.map(function(u) {
-    return '<tr><td class="mono">' + escapeHtml(u.ID_Pengguna) + '</td><td class="mono">' + escapeHtml(u.NIK_Operator) + '</td><td>' +
-      escapeHtml(u.Nama_Lengkap) + '</td><td>' + escapeHtml(u.Role) + '</td><td>' + escapeHtml(u.Shift) + '</td><td>' +
-      statusBadge(u.Status) + '</td><td>' + (u.Is_Protected ? 'Dilindungi' : '-') + '</td></tr>';
-  }).join('');
+  var isSuper = APP_STATE.user && APP_STATE.user.role === 'Superadmin';
+  document.getElementById('user-tbody').innerHTML = (d.pengguna || []).map(function(u) {
+    return '<tr><td class="mono">' + escapeHtml(u.ID_Pengguna) + '</td><td>' +
+      escapeHtml(u.Nama_Lengkap) + '</td><td>' + escapeHtml(u.Role) + '</td><td>' +
+      statusBadge(u.Status) + '</td><td>' + (u.Is_Protected ? 'Dilindungi' : '-') + '</td>' +
+      '<td style="white-space:nowrap;display:flex;gap:6px;">' +
+      '<button type="button" class="btn-icon-sm" title="Lihat" onclick="viewUserModal(\'' + escapeHtml(u.ID_Pengguna) + '\')"><i data-lucide="eye"></i></button>' +
+      (isSuper ? '<button type="button" class="btn-icon-sm" title="Edit" onclick="openUserModal(\'' + escapeHtml(u.ID_Pengguna) + '\')"><i data-lucide="pencil"></i></button>' : '') +
+      (isSuper && !u.Is_Protected ? '<button type="button" class="btn-icon-sm" style="color:#FCA5A5;" title="Hapus" onclick="handleDeleteUser(\'' + escapeHtml(u.ID_Pengguna) + '\')"><i data-lucide="trash-2"></i></button>' : '') +
+      '</td></tr>';
+  }).join('') || '<tr><td colspan="6" class="muted">Belum ada pengguna terdaftar.</td></tr>';
   document.getElementById('audit-tbody').innerHTML = d.auditLog.map(function(a) {
     return '<tr><td class="mono">' + escapeHtml(a.Timestamp_WIB) + '</td><td class="mono">' + escapeHtml(a.Aktor) + '</td><td>' +
       escapeHtml(a.Aksi) + '</td><td>' + escapeHtml(a.Detail) + '</td><td>' + statusBadge(a.Status) + '</td></tr>';
   }).join('');
 }
 
-function submitSaveUser(e) {
-  e.preventDefault();
-  API.call('saveUser', {
-    NIK_Operator: document.getElementById('usr-nik').value, Nama_Lengkap: document.getElementById('usr-nama').value,
-    Role: document.getElementById('usr-role').value, Password: document.getElementById('usr-pass').value, Shift: document.getElementById('usr-shift').value
-  }, APP_STATE.token).then(function() { showToast('Akun pengguna disimpan.'); e.target.reset(); refreshData(true); });
+function viewUserModal(idUsr) {
+  var u = (APP_STATE.data.pengguna || []).find(function(x) { return x.ID_Pengguna === idUsr; });
+  if (!u) return;
+  document.getElementById('modal-title').textContent = 'Detail Pengguna — ' + u.ID_Pengguna;
+  document.getElementById('modal-body').innerHTML =
+    '<div style="display:grid;gap:8px;font-size:13px;">' +
+    '<div><strong>ID:</strong> <span class="mono">' + escapeHtml(u.ID_Pengguna) + '</span></div>' +
+    '<div><strong>Nama Lengkap:</strong> ' + escapeHtml(u.Nama_Lengkap) + '</div>' +
+    '<div><strong>Peran:</strong> ' + escapeHtml(u.Role) + '</div>' +
+    '<div><strong>Status:</strong> ' + statusBadge(u.Status) + '</div>' +
+    '<div><strong>Proteksi:</strong> ' + (u.Is_Protected ? 'Dilindungi' : 'Standar') + '</div></div>';
+  document.getElementById('app-modal').classList.remove('hidden');
 }
 
-function confirmResetDB() {
-  if (!confirm('PERINGATAN: Data transaksi SPK, PR, dan Surat Jalan akan dikosongkan. Lanjutkan?')) return;
-  API.call('resetDatabase', {}, APP_STATE.token).then(function() { showToast('Reset database selesai.'); refreshData(true); });
+function openUserModal(idUsr) {
+  var u = idUsr ? (APP_STATE.data.pengguna || []).find(function(x) { return x.ID_Pengguna === idUsr; }) : null;
+  document.getElementById('modal-title').textContent = u ? ('Edit Pengguna — ' + u.ID_Pengguna) : 'Tambah Pengguna Baru';
+  document.getElementById('modal-body').innerHTML =
+    '<form onsubmit="submitSaveUser(event,\'' + escapeHtml(idUsr || '') + '\')" style="display:flex;flex-direction:column;gap:12px;">' +
+    '<label style="font-size:12px;">Nama Lengkap<input type="text" id="m-usr-nama" value="' + escapeHtml(u ? u.Nama_Lengkap : '') + '" placeholder="Nama Lengkap" required style="width:100%;margin-top:4px;"></label>' +
+    '<label style="font-size:12px;">Peran<select id="m-usr-role" style="width:100%;margin-top:4px;">' +
+    ['Admin', 'Operator Produksi', 'Quality Control (QC)', 'Logistik & Gudang', 'Superadmin'].map(function(r) {
+      return '<option value="' + r + '"' + (u && u.Role === r ? ' selected' : '') + '>' + r + '</option>';
+    }).join('') + '</select></label>' +
+    '<label style="font-size:12px;">Status<select id="m-usr-status" style="width:100%;margin-top:4px;">' +
+    '<option value="Aktif"' + (!u || u.Status === 'Aktif' ? ' selected' : '') + '>Aktif</option>' +
+    '<option value="Nonaktif"' + (u && u.Status === 'Nonaktif' ? ' selected' : '') + '>Nonaktif</option></select></label>' +
+    '<label style="font-size:12px;">Kata Sandi ' + (u ? '(Kosongkan jika tidak diubah)' : '(Min. 6 karakter)') +
+    '<div class="pass-wrap" style="margin-top:4px;"><input type="password" id="m-usr-pass" placeholder="Sandi (Min. 6 karakter)" minlength="6"' + (u ? '' : ' required') + '><button type="button" class="pass-eye-btn" onclick="togglePass(\'m-usr-pass\')" aria-label="Lihat Sandi"><i data-lucide="eye"></i></button></div></label>' +
+    '<button type="submit" class="btn-amber">Simpan Akun</button></form>';
+  document.getElementById('app-modal').classList.remove('hidden');
+  if (window.lucide) lucide.createIcons();
+}
+
+function submitSaveUser(e, idUsr) {
+  e.preventDefault();
+  API.call('saveUser', {
+    ID_Pengguna: idUsr || '',
+    Nama_Lengkap: document.getElementById('m-usr-nama').value,
+    Role: document.getElementById('m-usr-role').value,
+    Status: document.getElementById('m-usr-status').value,
+    Password: document.getElementById('m-usr-pass').value
+  }, APP_STATE.token).then(function() { closeModal(); showToast('Akun pengguna disimpan.'); refreshData(true); }).catch(function(err) { showToast(err.message); });
+}
+
+function handleDeleteUser(idUsr) {
+  if (!confirm('Hapus akun pengguna ' + idUsr + ' secara permanen?')) return;
+  API.call('deleteUser', { ID_Pengguna: idUsr }, APP_STATE.token).then(function() { showToast('Pengguna dihapus.'); refreshData(true); }).catch(function(err) { showToast(err.message); });
+}
+
+function confirmDeleteModuleData() {
+  var mod = document.getElementById('hapus-modul-select').value;
+  if (!mod) return showToast('Pilih modul yang akan dihapus datanya.');
+  if (!confirm('PERINGATAN: Seluruh data pada modul "' + mod + '" akan dihapus permanen. Lanjutkan?')) return;
+  API.call('deleteModuleData', { modul: mod }, APP_STATE.token).then(function() { showToast('Data modul ' + mod + ' berhasil dihapus.'); refreshData(true); }).catch(function(err) { showToast(err.message); });
+}
+
+function renderPengaturanModule() {
+  var d = APP_STATE.data;
+  if (!d) return;
+  var map = {};
+  (d.pengaturan || []).forEach(function(p) { map[p.Kunci] = p.Nilai; });
+
+  var setVal = function(id, v) { var el = document.getElementById(id); if (el) el.value = v || ''; };
+  setVal('set-inst-nama', map.INSTITUSI_NAMA || 'PT. Bagus Nusantara Indah');
+  setVal('set-inst-kode', map.INSTITUSI_KODE || '#PLANT-BOGOR-01');
+  setVal('set-inst-alamat', map.INSTITUSI_ALAMAT || '');
+  setVal('set-inst-telp', map.INSTITUSI_TELP || '');
+
+  var st = d.storageConfig || {};
+  setVal('set-email', map.EMAIL_NOTIFIKASI || st.emailNotif || '');
+  setVal('set-root-folder', st.rootFolderId || '');
+  setVal('set-uploads-folder', st.uploadsFolderId || '');
+  setVal('set-exports-folder', st.exportsFolderId || '');
+  var ssEl = document.getElementById('set-ss-id');
+  if (ssEl) ssEl.textContent = st.spreadsheetId || '-';
+
+  var pjbBody = document.getElementById('pjb-settings-tbody');
+  if (pjbBody) {
+    pjbBody.innerHTML = (d.dePejabat || []).map(function(p) {
+      return '<tr><td class="mono">' + escapeHtml(p.id) + '</td><td>' + escapeHtml(p.nama) + '</td><td>' + escapeHtml(p.jabatan) +
+        '</td><td class="mono">' + escapeHtml(p.nip) + '</td><td>' + escapeHtml(p.email) + '</td><td>' + statusBadge(p.aktif === 'TRUE' || p.aktif === true ? 'Aktif' : 'Nonaktif') + '</td></tr>';
+    }).join('') || '<tr><td colspan="6" class="muted">Belum ada pejabat penandatangan.</td></tr>';
+  }
+
+  var savedBody = document.getElementById('saved-settings-tbody');
+  if (savedBody) {
+    savedBody.innerHTML = (d.pengaturan || []).map(function(p) {
+      return '<tr><td class="mono">' + escapeHtml(p.Kunci) + '</td><td class="mono">' + escapeHtml(p.Nilai) + '</td><td>' + escapeHtml(p.Keterangan || '-') + '</td></tr>';
+    }).join('') || '<tr><td colspan="3" class="muted">Belum ada pengaturan tersimpan.</td></tr>';
+  }
+}
+
+function submitSaveCompany(e) {
+  e.preventDefault();
+  API.call('saveSettings', {
+    INSTITUSI_NAMA: document.getElementById('set-inst-nama').value,
+    INSTITUSI_KODE: document.getElementById('set-inst-kode').value,
+    INSTITUSI_ALAMAT: document.getElementById('set-inst-alamat').value,
+    INSTITUSI_TELP: document.getElementById('set-inst-telp').value
+  }, APP_STATE.token).then(function() { showToast('Data perusahaan disimpan.'); refreshData(true); }).catch(function(err) { showToast(err.message); });
+}
+
+function submitSaveStorage(e) {
+  e.preventDefault();
+  API.call('saveStorageConfig', {
+    EMAIL_NOTIFIKASI: document.getElementById('set-email').value,
+    ROOT_FOLDER_ID: document.getElementById('set-root-folder').value,
+    UPLOADS_FOLDER: document.getElementById('set-uploads-folder').value,
+    EXPORTS_FOLDER: document.getElementById('set-exports-folder').value
+  }, APP_STATE.token).then(function() { showToast('Pengaturan penyimpanan disimpan.'); refreshData(true); }).catch(function(err) { showToast(err.message); });
+}
+
+function submitAddPejabatSettings(e) {
+  e.preventDefault();
+  API.call('deSavePejabat', {
+    nama: document.getElementById('set-pjb-nama').value, jabatan: document.getElementById('set-pjb-jabatan').value,
+    nip: document.getElementById('set-pjb-nip').value, email: document.getElementById('set-pjb-email').value, pin: document.getElementById('set-pjb-pin').value
+  }, APP_STATE.token).then(function() { showToast('Pejabat penandatangan ditambahkan.'); e.target.reset(); refreshData(true); }).catch(function(err) { showToast(err.message); });
 }
 
 function renderSecretsStatus() {

@@ -114,21 +114,23 @@
       suratJalan: [
         { No_SJ: 'SJ-' + ym + '-001', Kode_SPK: 'SPK-' + ym + '-001', Pelanggan: 'PT Astra Komponen', Tujuan: 'Kawasan Industri Cikarang', Qty_Kirim: 10000, Satuan: 'Kg', Ekspedisi: 'Armada BNI-01', No_Polisi: 'B 9281 KXA', Tanggal_Kirim: today, Status_Kirim: 'Terbit/Dikirim' }
       ],
-      pengguna: [
-        { ID_Pengguna: 'USR-001', NIK_Operator: 'BNI-0001', Nama_Lengkap: 'Superadmin Utama', Role: 'Superadmin', Shift: 'Non-Shift', Status: 'Aktif', Is_Protected: true },
-        { ID_Pengguna: 'USR-002', NIK_Operator: 'BNI-0002', Nama_Lengkap: 'Rina Kusuma', Role: 'Admin', Shift: 'Shift 1', Status: 'Aktif', Is_Protected: false },
-        { ID_Pengguna: 'USR-003', NIK_Operator: 'BNI-0101', Nama_Lengkap: 'Budi Santoso', Role: 'Operator Produksi', Shift: 'Shift 1', Status: 'Aktif', Is_Protected: false },
-        { ID_Pengguna: 'USR-004', NIK_Operator: 'BNI-0201', Nama_Lengkap: 'Siti Rahma', Role: 'Quality Control (QC)', Shift: 'Shift 1', Status: 'Aktif', Is_Protected: false },
-        { ID_Pengguna: 'USR-005', NIK_Operator: 'BNI-0301', Nama_Lengkap: 'Andi Wijaya', Role: 'Logistik & Gudang', Shift: 'Shift 1', Status: 'Aktif', Is_Protected: false }
-      ],
+      pengguna: [],
       auditLog: [
         { Timestamp_WIB: today + ' 07:00:00', Aktor: 'BNI-0001', Aksi: 'INIT_SYSTEM', Detail: 'Mode Demo Lokal aktif', Status: 'BERHASIL' }
       ],
       pengaturan: [
         { Kunci: 'INSTITUSI_NAMA', Nilai: 'PT. Bagus Nusantara Indah', Keterangan: 'Nama perusahaan' },
+        { Kunci: 'INSTITUSI_KODE', Nilai: '#PLANT-BOGOR-01', Keterangan: 'ID Pabrik' },
         { Kunci: 'INSTITUSI_ALAMAT', Nilai: 'Kawasan Industri Bogor (#PLANT-BOGOR-01)', Keterangan: 'Alamat pabrik' },
+        { Kunci: 'EMAIL_NOTIFIKASI', Nilai: 'admin@bni-plant.co.id', Keterangan: 'Email notifikasi' },
         { Kunci: 'AUTO_REFRESH_SEC', Nilai: '60', Keterangan: 'Interval sinkronisasi UI' }
       ],
+      storageConfig: {
+        spreadsheetId: 'DEMO-SHEET-ID',
+        rootFolderId: 'DEMO-ROOT-FOLDER-ID',
+        uploadsFolderId: 'DEMO-UPLOADS-ID',
+        exportsFolderId: 'DEMO-EXPORTS-ID'
+      },
       secretsStatus: {
         FONNTE_TOKEN: { ada: false, masked: '' },
         WHATSAPP_SENDER: { ada: false, masked: '' },
@@ -271,7 +273,39 @@
         return resolve({ success: true, data: { noSj: sjNo } });
       }
       if (action === 'saveUser') {
-        db.pengguna.push({ ID_Pengguna: 'USR-' + ('00' + (db.pengguna.length + 1)).slice(-3), NIK_Operator: data.NIK_Operator, Nama_Lengkap: data.Nama_Lengkap, Role: data.Role, Shift: data.Shift || 'Shift 1', Status: 'Aktif', Is_Protected: false });
+        if (data.ID_Pengguna) {
+          var ex = db.pengguna.find(function(u) { return u.ID_Pengguna === data.ID_Pengguna; });
+          if (ex) { ex.Nama_Lengkap = data.Nama_Lengkap; ex.Role = data.Role; ex.Status = data.Status || 'Aktif'; }
+        } else {
+          db.pengguna.push({ ID_Pengguna: 'USR-' + ('00' + (db.pengguna.length + 1)).slice(-3), Nama_Lengkap: data.Nama_Lengkap, Role: data.Role, Status: data.Status || 'Aktif', Is_Protected: false });
+        }
+        saveDemoDB(db);
+        return resolve({ success: true, data: {} });
+      }
+      if (action === 'deleteUser') {
+        db.pengguna = db.pengguna.filter(function(u) { return u.ID_Pengguna !== data.ID_Pengguna || u.Is_Protected; });
+        saveDemoDB(db);
+        return resolve({ success: true, data: {} });
+      }
+      if (action === 'deleteModuleData') {
+        var mMap = { SPK_Produksi: 'spk', Surat_Jalan: 'suratJalan', Bahan_Baku: 'bahanBaku', Purchase_Request: 'purchaseRequests', Master_Produk: 'masterProduk', BOM_Resep: 'bomResep', Kapasitas_Produksi: 'kapasitas', DE_Dokumen: 'deDokumen', Audit_Log: 'auditLog' };
+        if (mMap[data.modul]) { db[mMap[data.modul]] = []; saveDemoDB(db); }
+        return resolve({ success: true, data: {} });
+      }
+      if (action === 'saveSettings') {
+        Object.keys(data).forEach(function(k) {
+          var p = db.pengaturan.find(function(x) { return x.Kunci === k; });
+          if (p) p.Nilai = data[k]; else db.pengaturan.push({ Kunci: k, Nilai: data[k], Keterangan: 'Pengaturan sistem' });
+        });
+        saveDemoDB(db);
+        return resolve({ success: true, data: {} });
+      }
+      if (action === 'saveStorageConfig') {
+        if (data.EMAIL_NOTIFIKASI !== undefined) {
+          var pe = db.pengaturan.find(function(x) { return x.Kunci === 'EMAIL_NOTIFIKASI'; });
+          if (pe) pe.Nilai = data.EMAIL_NOTIFIKASI; else db.pengaturan.push({ Kunci: 'EMAIL_NOTIFIKASI', Nilai: data.EMAIL_NOTIFIKASI, Keterangan: 'Email notifikasi' });
+        }
+        db.storageConfig = Object.assign({}, db.storageConfig || {}, { rootFolderId: data.ROOT_FOLDER_ID, uploadsFolderId: data.UPLOADS_FOLDER, exportsFolderId: data.EXPORTS_FOLDER });
         saveDemoDB(db);
         return resolve({ success: true, data: {} });
       }
