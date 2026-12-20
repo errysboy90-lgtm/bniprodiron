@@ -290,19 +290,12 @@ function renderAllModules() {
   renderUsersAndAudit();
   renderPengaturanModule();
   renderSecretsStatus();
-  if (document.getElementById('bom-rows-container').children.length === 0) addBomRow();
   if (document.getElementById('spk-items-container') && document.getElementById('spk-items-container').children.length === 0) addSpkItemRow();
   if (document.getElementById('sj-items-container') && document.getElementById('sj-items-container').children.length === 0) addSjItemRow();
   if (window.lucide) lucide.createIcons();
 }
 
-function populateSelects() {
-  var d = APP_STATE.data;
-  var prodOpts = d.masterProduk.map(function(p) {
-    return '<option value="' + escapeHtml(p.SKU) + '">' + escapeHtml(p.SKU + ' - ' + p.Nama_Produk) + '</option>';
-  }).join('');
-  document.getElementById('bom-sku').innerHTML = prodOpts;
-}
+function populateSelects() {}
 
 function renderDashboard() {
   var d = APP_STATE.data;
@@ -659,43 +652,207 @@ function submitCreateProduk(e) {
   }, APP_STATE.token).then(function() { showToast('Master produk ditambahkan.'); e.target.reset(); refreshData(true); });
 }
 
-function addBomRow() {
-  var opts = (APP_STATE.data ? APP_STATE.data.bahanBaku : []).map(function(b) {
-    return '<option value="' + escapeHtml(b.Kode_Material) + '">' + escapeHtml(b.Kode_Material + ' - ' + b.Nama_Material) + '</option>';
-  }).join('');
-  var row = document.createElement('div');
-  row.className = 'bom-row';
-  row.innerHTML = '<select class="bom-mat">' + opts + '</select><input type="number" class="bom-qty" placeholder="Qty" min="0.1" step="0.1" required>' +
-    '<input type="number" class="bom-harga" placeholder="Harga/Unit (Rp)" min="0" value="15000"><button type="button" class="btn-danger btn-sm" onclick="this.parentElement.remove()">X</button>';
-  document.getElementById('bom-rows-container').appendChild(row);
-}
-
-function submitSaveBom(e) {
-  e.preventDefault();
-  var sku = document.getElementById('bom-sku').value;
-  var prod = APP_STATE.data.masterProduk.find(function(p) { return p.SKU === sku; });
-  var comps = [], totQty = 0, totHpp = 0;
-  document.querySelectorAll('.bom-row').forEach(function(r) {
-    var q = Number(r.querySelector('.bom-qty').value) || 0, h = Number(r.querySelector('.bom-harga').value) || 0;
-    totQty += q; totHpp += (q * h);
-    comps.push({ kode_material: r.querySelector('.bom-mat').value, qty: q, harga_satuan: h });
-  });
-  var basis = Number(document.getElementById('bom-basis').value) || 100;
-  API.call('saveBomRecipe', {
-    SKU: sku, Nama_Produk: prod ? prod.Nama_Produk : sku, Satuan_Output: prod ? prod.Satuan : 'Kg',
-    Basis_Output: basis, Komponen_JSON: JSON.stringify(comps), Total_Qty_Komponen: totQty,
-    Total_HPP: Math.round(totHpp / basis), Status: document.getElementById('bom-status').value,
-    Catatan_Prosedur: document.getElementById('bom-catatan').value
-  }, APP_STATE.token).then(function(res) { showToast('BOM ' + res.data.kode + ' tersimpan.'); refreshData(true); }).catch(function(err) { showToast(err.message); });
-}
-
 function renderBomTable() {
-  document.getElementById('bom-tbody').innerHTML = APP_STATE.data.bomResep.map(function(b) {
-    return '<tr><td class="mono">' + escapeHtml(b.Kode_BOM) + '</td><td>' + escapeHtml(b.Nama_Produk) + '</td><td class="mono">' +
-      b.Basis_Output + ' ' + escapeHtml(b.Satuan_Output) + '</td><td class="mono">' + b.Total_Qty_Komponen +
-      '</td><td class="mono">Rp ' + Number(b.Total_HPP).toLocaleString('id-ID') + '</td><td>' + statusBadge(b.Status) + '</td><td style="white-space:nowrap;">' +
-      actionBtnsHtml('bom', b.Kode_BOM) + '</td></tr>';
+  var boms = APP_STATE.data.bomResep || [];
+  var container = document.getElementById('bom-cards-list');
+  if (container) {
+    container.innerHTML = boms.map(function(b) {
+      var comps = [];
+      try { comps = JSON.parse(b.Komponen_JSON || '[]'); } catch (e) {}
+      var ingHtml = comps.map(function(c) {
+        var mat = (APP_STATE.data.bahanBaku || []).find(function(m) { return m.Kode_Material === c.kode_material; });
+        var nm = mat ? mat.Nama_Material : (c.nama_material || c.kode_material);
+        var sat = mat ? mat.Satuan : (c.satuan || 'Kg');
+        return '<div class="bom-ing-row"><span class="mono">' + escapeHtml(c.kode_material) + ' • ' + escapeHtml(nm) + '</span>' +
+          '<strong class="mono" style="color:var(--amber-400);">' + c.qty + ' ' + escapeHtml(sat) + '</strong></div>';
+      }).join('') || '<div class="muted">Belum ada komponen bahan.</div>';
+
+      return '<div class="bom-recipe-card">' +
+        '<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px;flex-wrap:wrap;">' +
+          '<div>' +
+            '<div class="mono" style="font-size:11px;color:var(--cyan-400);">#' + escapeHtml(b.Kode_BOM) + ' • ' + escapeHtml(b.SKU) + ' ' + statusBadge(b.Status === 'Released' ? 'TERKUNCI (RILIS)' : b.Status) + '</div>' +
+            '<h3 style="font-size:18px;margin-top:4px;">' + escapeHtml(b.Nama_Produk) + '</h3>' +
+            '<div class="muted">Basis Output: <strong style="color:var(--text-main);">' + b.Basis_Output + ' ' + escapeHtml(b.Satuan_Output) + '</strong></div>' +
+          '</div>' +
+          '<div style="display:flex;align-items:center;gap:12px;">' +
+            '<div style="text-align:right;"><div style="font-size:10px;color:var(--text-muted);letter-spacing:.05em;">EST. HPP FORMULA</div><strong class="mono" style="font-size:18px;color:var(--emerald-500);">Rp ' + Number(b.Total_HPP).toLocaleString('id-ID') + '</strong></div>' +
+            '<span style="display:inline-flex;gap:4px;">' +
+              '<button type="button" class="btn-icon-sm" title="Lihat" onclick="viewRecordModal(\'bom\',\'' + escapeHtml(b.Kode_BOM) + '\')"><i data-lucide="eye"></i></button>' +
+              '<button type="button" class="btn-icon-sm" title="Edit" onclick="openBomBuilderModal(\'' + escapeHtml(b.Kode_BOM) + '\')"><i data-lucide="pencil"></i></button>' +
+              (APP_STATE.user && APP_STATE.user.role === 'Superadmin' ? '<button type="button" class="btn-icon-sm" style="color:#FCA5A5;" title="Hapus" onclick="deleteRecord(\'bom\',\'' + escapeHtml(b.Kode_BOM) + '\')"><i data-lucide="trash-2"></i></button>' : '') +
+            '</span>' +
+          '</div>' +
+        '</div>' +
+        '<div style="display:flex;flex-direction:column;gap:6px;">' + ingHtml + '</div>' +
+      '</div>';
+    }).join('') || '<div class="card muted">Belum ada formula BOM terdaftar. Klik <b>+ Buat Resep BOM Baru</b>.</div>';
+  }
+
+  var simSel = document.getElementById('sim-bom-select');
+  if (simSel) {
+    simSel.innerHTML = boms.map(function(b) {
+      return '<option value="' + escapeHtml(b.Kode_BOM) + '">#' + escapeHtml(b.Kode_BOM) + ' • ' + escapeHtml(b.Nama_Produk) + ' (' + escapeHtml(b.Satuan_Output) + ')</option>';
+    }).join('');
+    runBomSimulator();
+  }
+}
+
+function runBomSimulator() {
+  var sel = document.getElementById('sim-bom-select');
+  var volEl = document.getElementById('sim-bom-vol');
+  var box = document.getElementById('sim-bom-result');
+  if (!sel || !box) return;
+  var bom = (APP_STATE.data.bomResep || []).find(function(b) { return b.Kode_BOM === sel.value; });
+  if (!bom) { box.innerHTML = '<span class="muted">Pilih resep untuk simulasi.</span>'; return; }
+
+  var vol = Number(volEl.value) || 0;
+  var basis = Number(bom.Basis_Output) || 1;
+  var factor = vol / basis;
+  var comps = [];
+  try { comps = JSON.parse(bom.Komponen_JSON || '[]'); } catch (e) {}
+  var estList = comps.map(function(c) {
+    var mat = (APP_STATE.data.bahanBaku || []).find(function(m) { return m.Kode_Material === c.kode_material; });
+    var nm = mat ? mat.Nama_Material : c.kode_material;
+    var sat = mat ? mat.Satuan : (c.satuan || 'Kg');
+    return escapeHtml(nm) + ': ' + (Math.round(c.qty * factor * 100) / 100) + ' ' + escapeHtml(sat);
+  }).join(' | ');
+  var totalCogs = Math.round((Number(bom.Total_HPP) || 0) * vol);
+
+  box.innerHTML =
+    '<div style="display:flex;justify-content:space-between;gap:8px;"><span class="muted">Estimasi Bahan:</span><strong class="mono" style="text-align:right;">' + (estList || '-') + '</strong></div>' +
+    '<div style="display:flex;justify-content:space-between;"><span class="muted">Satuan Output:</span><strong class="mono" style="color:var(--amber-400);">' + vol + ' ' + escapeHtml(bom.Satuan_Output) + '</strong></div>' +
+    '<hr style="border-color:var(--border-subtle);">' +
+    '<div style="display:flex;justify-content:space-between;"><span class="muted">Total COGS Batch:</span><strong class="mono" style="color:var(--emerald-500);font-size:15px;">Rp ' + totalCogs.toLocaleString('id-ID') + '</strong></div>';
+}
+
+function openBomBuilderModal(kodeBom) {
+  var bom = kodeBom ? (APP_STATE.data.bomResep || []).find(function(b) { return b.Kode_BOM === kodeBom; }) : null;
+  var prods = APP_STATE.data.masterProduk || [];
+  var prodOpts = prods.map(function(p) {
+    return '<option value="' + escapeHtml(p.SKU) + '"' + (bom && bom.SKU === p.SKU ? ' selected' : '') + '>' + escapeHtml(p.SKU + ' | ' + p.Nama_Produk + ' (' + p.Satuan + ')') + '</option>';
   }).join('');
+  var isSuper = APP_STATE.user && APP_STATE.user.role === 'Superadmin';
+
+  document.querySelector('#app-modal .modal-box').classList.add('modal-wide');
+  document.getElementById('modal-title').innerHTML =
+    '<div style="display:flex;flex-direction:column;gap:4px;">' +
+    '<div style="display:flex;gap:6px;flex-wrap:wrap;"><span class="badge badge-info">FORMULA SPECIFICATION - REV 3.2</span><span class="badge badge-warn">DB_BNI-PRO ATOMIC LOCK</span><span class="badge badge-ok">#' + escapeHtml(bom ? bom.Kode_BOM : 'BOM-BARU') + '</span></div>' +
+    '<span>' + (bom ? 'Edit Resep BOM & Formula Komposisi' : 'Buat Resep BOM & Formula Komposisi Baru') + '</span></div>';
+
+  document.getElementById('modal-body').innerHTML =
+    '<form id="m-bom-form" style="display:flex;flex-direction:column;gap:14px;">' +
+      '<div class="bom-modal-sec">' +
+        '<div style="display:flex;justify-content:space-between;font-size:11px;font-weight:700;color:var(--emerald-500);"><span>1. TARGET PRODUK JADI &amp; BASIS TAKARAN RESEP</span><span class="muted">KHUSUS OTORISASI ADMIN UTAMA</span></div>' +
+        '<div class="grid-2-col">' +
+          '<label style="font-size:11px;color:var(--text-muted);">PILIH FINISHED GOOD SKU TARGET RESEP<select id="m-bom-sku" onchange="updateBomModalCalc()" style="width:100%;margin-top:4px;">' + prodOpts + '</select></label>' +
+          '<label style="font-size:11px;color:var(--text-muted);">BASIS OUTPUT RESEP (PER SATUAN JADI)<input type="number" id="m-bom-basis" value="' + (bom ? bom.Basis_Output : 1) + '" min="1" oninput="updateBomModalCalc()" style="width:100%;margin-top:4px;" class="mono"></label>' +
+        '</div>' +
+        '<div id="m-bom-sku-meta" class="muted"></div>' +
+      '</div>' +
+      '<div class="bom-modal-sec">' +
+        '<div style="display:flex;justify-content:space-between;font-size:11px;font-weight:700;color:var(--emerald-500);"><span>2. KOMPOSISI BAHAN BAKU &amp; FORMULA PEMAKAIAN</span><span id="m-bom-count" class="muted">TOTAL BAHAN: 0 MATERIAL TERDAFTAR</span></div>' +
+        '<div class="table-wrap"><table class="data-table"><thead><tr><th>NO</th><th>KOMPONEN MATERIAL &amp; SPESIFIKASI</th><th>SATUAN</th><th>QTY PEMAKAIAN</th><th>RASIO (%)</th><th>HARGA SATUAN</th><th>AKSI</th></tr></thead><tbody id="m-bom-rows"></tbody></table></div>' +
+        '<div><button type="button" class="btn-outline btn-sm" onclick="addModalBomRow()">+ TAMBAH BARIS BAHAN BAKU (BOM ITEM)</button></div>' +
+      '</div>' +
+      '<div class="bom-summary-grid">' +
+        '<div class="bom-modal-sec"><div style="font-size:11px;font-weight:700;">AKUMULASI KOMPOSISI FORMULA</div><div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;"><div class="kpi-card"><span>TOTAL PEMAKAIAN</span><strong id="m-bom-tot-qty" class="mono" style="font-size:16px;">0</strong></div><div class="kpi-card accent-teal"><span>AKUMULASI RASIO</span><strong id="m-bom-tot-pct" class="mono" style="font-size:16px;">0%</strong></div><div class="kpi-card"><span>VARIANSI TOLERANSI</span><strong class="mono" style="font-size:16px;">± 0.085%</strong></div></div></div>' +
+        '<div class="bom-modal-sec"><div style="font-size:11px;font-weight:700;">ESTIMASI BIAYA HPP BAHAN</div><strong id="m-bom-tot-hpp" class="mono" style="font-size:24px;color:var(--amber-400);">Rp 0</strong><div id="m-bom-hpp-unit" class="muted mono">HPP / Output: Rp 0 / Output</div></div>' +
+      '</div>' +
+      '<input type="text" id="m-bom-catatan" value="' + escapeHtml(bom ? (bom.Catatan_Prosedur || '') : '') + '" placeholder="Catatan Prosedur Produksi / QC">' +
+      '<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;border-top:1px solid var(--border-subtle);padding-top:12px;">' +
+        '<span class="muted">Protokol QC-BOM: Tervalidasi &amp; tersimpan permanen di sheet BOM_Resep.</span>' +
+        '<div style="display:flex;gap:8px;">' +
+          '<button type="button" class="btn-outline" onclick="closeModal()">Batal</button>' +
+          '<button type="button" class="btn-outline" onclick="submitModalBom(\'Draft\',\'' + escapeHtml(kodeBom || '') + '\')">Simpan Draft</button>' +
+          (isSuper ? '<button type="button" class="btn-amber" onclick="submitModalBom(\'Released\',\'' + escapeHtml(kodeBom || '') + '\')">SIMPAN &amp; RILIS RESEP BOM</button>' : '') +
+        '</div>' +
+      '</div>' +
+    '</form>';
+
+  document.getElementById('app-modal').classList.remove('hidden');
+  var existingComps = [];
+  if (bom) { try { existingComps = JSON.parse(bom.Komponen_JSON || '[]'); } catch (e) {} }
+  if (existingComps.length) existingComps.forEach(function(c) { addModalBomRow(c); });
+  else addModalBomRow();
+  updateBomModalCalc();
+  if (window.lucide) lucide.createIcons();
+}
+
+function addModalBomRow(prefill) {
+  var mats = APP_STATE.data.bahanBaku || [];
+  var opts = mats.map(function(m) {
+    return '<option value="' + escapeHtml(m.Kode_Material) + '"' + (prefill && prefill.kode_material === m.Kode_Material ? ' selected' : '') + '>' + escapeHtml(m.Kode_Material + ' • ' + m.Nama_Material) + '</option>';
+  }).join('');
+  var tr = document.createElement('tr');
+  tr.className = 'm-bom-tr';
+  tr.innerHTML = '<td class="mono m-bom-no">1</td>' +
+    '<td><select class="m-bom-mat" onchange="updateBomModalCalc()">' + opts + '</select></td>' +
+    '<td class="mono m-bom-sat">Kg</td>' +
+    '<td><input type="number" class="m-bom-qty" step="0.01" min="0" value="' + (prefill ? prefill.qty : 1) + '" oninput="updateBomModalCalc()" style="width:90px;"></td>' +
+    '<td class="mono m-bom-pct">0%</td>' +
+    '<td><input type="number" class="m-bom-harga" min="0" value="' + (prefill ? prefill.harga_satuan : 15000) + '" oninput="updateBomModalCalc()" style="width:110px;"></td>' +
+    '<td><button type="button" class="btn-danger btn-sm" onclick="this.closest(\'tr\').remove();updateBomModalCalc();">X</button></td>';
+  document.getElementById('m-bom-rows').appendChild(tr);
+  updateBomModalCalc();
+}
+
+function updateBomModalCalc() {
+  var sku = document.getElementById('m-bom-sku') ? document.getElementById('m-bom-sku').value : '';
+  var prod = (APP_STATE.data.masterProduk || []).find(function(p) { return p.SKU === sku; });
+  var basis = Number(document.getElementById('m-bom-basis') ? document.getElementById('m-bom-basis').value : 1) || 1;
+  var metaEl = document.getElementById('m-bom-sku-meta');
+  if (metaEl && prod) {
+    metaEl.innerHTML = 'Satuan Output: <strong>' + escapeHtml(prod.Satuan) + ' (' + prod.Berat_Netto_Kg + ' Kg)</strong> • Kategori: <strong>' + escapeHtml(prod.Kategori) + '</strong> • Takaran Basis: <strong>' + basis + ' ' + escapeHtml(prod.Satuan) + '</strong>';
+  }
+  var rows = document.querySelectorAll('.m-bom-tr');
+  var totQty = 0, totCost = 0;
+  rows.forEach(function(tr, idx) {
+    tr.querySelector('.m-bom-no').textContent = idx + 1;
+    var code = tr.querySelector('.m-bom-mat').value;
+    var mat = (APP_STATE.data.bahanBaku || []).find(function(m) { return m.Kode_Material === code; });
+    tr.querySelector('.m-bom-sat').textContent = mat ? mat.Satuan : 'Kg';
+    var q = Number(tr.querySelector('.m-bom-qty').value) || 0;
+    var h = Number(tr.querySelector('.m-bom-harga').value) || 0;
+    totQty += q;
+    totCost += (q * h);
+  });
+  rows.forEach(function(tr) {
+    var q = Number(tr.querySelector('.m-bom-qty').value) || 0;
+    var pct = totQty > 0 ? Math.round((q / totQty) * 1000) / 10 : 0;
+    tr.querySelector('.m-bom-pct').textContent = pct + '%';
+  });
+  var hppUnit = Math.round(totCost / basis);
+  var cntEl = document.getElementById('m-bom-count');
+  if (cntEl) cntEl.textContent = 'TOTAL BAHAN: ' + rows.length + ' MATERIAL TERDAFTAR';
+  if (document.getElementById('m-bom-tot-qty')) document.getElementById('m-bom-tot-qty').textContent = (Math.round(totQty * 100) / 100) + ' Unit';
+  if (document.getElementById('m-bom-tot-pct')) document.getElementById('m-bom-tot-pct').textContent = (rows.length && totQty > 0 ? '100.0%' : '0.0%');
+  if (document.getElementById('m-bom-tot-hpp')) document.getElementById('m-bom-tot-hpp').textContent = 'Rp ' + Math.round(totCost).toLocaleString('id-ID');
+  if (document.getElementById('m-bom-hpp-unit')) document.getElementById('m-bom-hpp-unit').textContent = 'HPP / Output: Rp ' + hppUnit.toLocaleString('id-ID') + ' / ' + (prod ? prod.Satuan : 'Output');
+}
+
+function submitModalBom(status, kodeBom) {
+  var sku = document.getElementById('m-bom-sku').value;
+  var prod = (APP_STATE.data.masterProduk || []).find(function(p) { return p.SKU === sku; });
+  var basis = Number(document.getElementById('m-bom-basis').value) || 1;
+  var comps = [], totQty = 0, totCost = 0;
+  document.querySelectorAll('.m-bom-tr').forEach(function(tr) {
+    var q = Number(tr.querySelector('.m-bom-qty').value) || 0;
+    var h = Number(tr.querySelector('.m-bom-harga').value) || 0;
+    totQty += q; totCost += (q * h);
+    comps.push({ kode_material: tr.querySelector('.m-bom-mat').value, qty: q, harga_satuan: h });
+  });
+  if (!comps.length) return showToast('Tambahkan minimal 1 komponen material.');
+  API.call('saveBomRecipe', {
+    Kode_BOM: kodeBom || ('BOM-' + sku + '-V1'),
+    SKU: sku, Nama_Produk: prod ? prod.Nama_Produk : sku, Satuan_Output: prod ? prod.Satuan : 'Kg',
+    Basis_Output: basis, Komponen_JSON: JSON.stringify(comps), Total_Qty_Komponen: Math.round(totQty * 100) / 100,
+    Total_HPP: Math.round(totCost / basis), Status: status,
+    Catatan_Prosedur: document.getElementById('m-bom-catatan').value
+  }, APP_STATE.token).then(function(res) {
+    closeModal();
+    showToast('Resep BOM ' + res.data.kode + ' (' + status + ') disimpan.');
+    refreshData(true);
+  }).catch(function(err) { showToast(err.message); });
 }
 
 function addSjItemRow() {
@@ -1039,10 +1196,10 @@ function renderPengaturanModule() {
   (d.pengaturan || []).forEach(function(p) { map[p.Kunci] = p.Nilai; });
 
   var setVal = function(id, v) { var el = document.getElementById(id); if (el) el.value = v || ''; };
-  setVal('set-inst-nama', map.INSTITUSI_NAMA || 'PT. Bagus Nusantara Indah');
-  setVal('set-inst-kode', map.INSTITUSI_KODE || '#PLANT-BOGOR-01');
-  setVal('set-inst-alamat', map.INSTITUSI_ALAMAT || '');
   setVal('set-inst-telp', map.INSTITUSI_TELP || '');
+  setVal('set-inst-nama', map.INSTITUSI_NAMA || 'PT. Bagus Nusantara Indah');
+  setVal('set-inst-email', map.INSTITUSI_EMAIL || map.EMAIL_NOTIFIKASI || '');
+  setVal('set-inst-alamat', map.INSTITUSI_ALAMAT || '');
 
   var st = d.storageConfig || {};
   setVal('set-email', map.EMAIL_NOTIFIKASI || st.emailNotif || '');
@@ -1072,10 +1229,10 @@ function renderPengaturanModule() {
 function submitSaveCompany(e) {
   e.preventDefault();
   API.call('saveSettings', {
+    INSTITUSI_TELP: document.getElementById('set-inst-telp').value,
     INSTITUSI_NAMA: document.getElementById('set-inst-nama').value,
-    INSTITUSI_KODE: document.getElementById('set-inst-kode').value,
-    INSTITUSI_ALAMAT: document.getElementById('set-inst-alamat').value,
-    INSTITUSI_TELP: document.getElementById('set-inst-telp').value
+    INSTITUSI_EMAIL: document.getElementById('set-inst-email').value,
+    INSTITUSI_ALAMAT: document.getElementById('set-inst-alamat').value
   }, APP_STATE.token).then(function() { showToast('Data perusahaan disimpan.'); refreshData(true); }).catch(function(err) { showToast(err.message); });
 }
 
@@ -1134,5 +1291,7 @@ function runMigrasi(dryRun) {
 }
 
 function closeModal() {
+  var box = document.querySelector('#app-modal .modal-box');
+  if (box) box.classList.remove('modal-wide');
   document.getElementById('app-modal').classList.add('hidden');
 }

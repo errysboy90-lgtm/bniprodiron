@@ -328,6 +328,13 @@ select, input[type="text"], input[type="number"], input[type="password"], input[
 
 .modal-backdrop { position: fixed; inset: 0; background: rgba(0,0,0,0.68); display: flex; align-items: center; justify-content: center; z-index: 60; padding: 16px; }
 .modal-box { background: var(--bg-card); border: 1px solid var(--border-subtle); border-radius: 12px; width: 100%; max-width: 580px; padding: 20px; max-height: 90vh; overflow-y: auto; }
+.modal-box.modal-wide { max-width: 900px; }
+.bom-recipe-card { background: var(--bg-card); border: 1px solid var(--border-subtle); border-radius: 10px; padding: 16px 18px; display: flex; flex-direction: column; gap: 10px; }
+.bom-ing-row { display: flex; justify-content: space-between; align-items: center; background: var(--bg-elevated); border: 1px solid var(--border-subtle); border-radius: 7px; padding: 8px 12px; font-size: 13px; }
+.sim-result-box { background: var(--bg-elevated); border: 1px solid var(--border-subtle); border-radius: 8px; padding: 12px 14px; display: flex; flex-direction: column; gap: 8px; font-size: 13px; }
+.bom-modal-sec { background: var(--bg-elevated); border: 1px solid var(--border-subtle); border-radius: 10px; padding: 14px 16px; display: flex; flex-direction: column; gap: 10px; }
+.bom-summary-grid { display: grid; grid-template-columns: 1.4fr 1fr; gap: 12px; }
+@media (max-width: 720px) { .bom-summary-grid { grid-template-columns: 1fr; } }
 .modal-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
 .toast-container { position: fixed; top: 16px; right: 16px; z-index: 80; display: flex; flex-direction: column; gap: 8px; }
 .toast { background: #091E26; color: #fff; border-left: 4px solid var(--amber-400); padding: 10px 16px; border-radius: 6px; font-size: 13px; box-shadow: 0 8px 20px rgba(0,0,0,0.3); }

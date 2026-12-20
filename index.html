@@ -411,25 +411,28 @@
 
         <!-- TAB: BOM RESEP -->
         <section id="tab-bom" class="tab-panel">
-          <div class="card">
-            <div class="card-head"><h3>BOM Builder &amp; Simulator Kebutuhan Bahan</h3></div>
-            <form onsubmit="submitSaveBom(event)">
-              <div class="form-grid">
-                <select id="bom-sku" required></select>
-                <input type="number" id="bom-basis" value="100" min="1" required>
-                <select id="bom-status"><option value="Draft">Draft (Admin/Superadmin)</option><option value="Released" class="superadmin-only-opt">Released (Superadmin)</option></select>
-                <input type="text" id="bom-catatan" placeholder="Catatan Prosedur Produksi">
-              </div>
-              <div id="bom-rows-container" class="bom-rows"></div>
-              <div class="bom-actions">
-                <button type="button" class="btn-outline" onclick="addBomRow()">+ Tambah Baris Bahan</button>
-                <button type="submit" class="btn-amber">Simpan Formula BOM</button>
-              </div>
-            </form>
+          <div class="card" style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;">
+            <div style="display:flex;align-items:center;gap:10px;">
+              <span class="dot-live"></span>
+              <span class="mono" style="font-size:12px;color:var(--cyan-400);font-weight:700;">FORMULA CORE V2.4</span>
+              <span class="muted">| Mode Admin Utama: Edit, Simpan &amp; Hapus BOM Aktif</span>
+            </div>
+            <button type="button" class="btn-amber" onclick="openBomBuilderModal()"><i data-lucide="plus"></i> Buat Resep BOM Baru</button>
           </div>
-          <div class="card">
-            <div class="card-head"><h3>Daftar Formula BOM Resep</h3></div>
-            <div class="table-wrap"><table class="data-table"><thead><tr><th>Kode BOM</th><th>Produk</th><th>Basis</th><th>Total Komponen</th><th>Est. HPP</th><th>Status</th><th>Aksi</th></tr></thead><tbody id="bom-tbody"></tbody></table></div>
+          <div class="grid-2-col">
+            <div id="bom-cards-list" style="display:flex;flex-direction:column;gap:14px;"></div>
+            <div class="card" style="align-self:start;">
+              <div class="card-head"><h3>Simulator Kebutuhan Bahan Cepat</h3></div>
+              <div style="display:flex;flex-direction:column;gap:12px;">
+                <label style="font-size:11px;font-weight:700;letter-spacing:.05em;color:var(--text-muted);">PILIH RESEP / PRODUK TARGET
+                  <select id="sim-bom-select" onchange="runBomSimulator()" style="width:100%;margin-top:6px;"></select>
+                </label>
+                <label style="font-size:11px;font-weight:700;letter-spacing:.05em;color:var(--text-muted);">TARGET VOLUME PRODUKSI
+                  <input type="number" id="sim-bom-vol" value="10" min="1" oninput="runBomSimulator()" style="width:100%;margin-top:6px;" class="mono">
+                </label>
+                <div id="sim-bom-result" class="sim-result-box"></div>
+              </div>
+            </div>
           </div>
         </section>
 
@@ -605,12 +608,12 @@
         <section id="tab-pengaturan" class="tab-panel">
           <div class="card">
             <div class="card-head"><h3>Data Perusahaan</h3></div>
-            <form class="form-grid" onsubmit="submitSaveCompany(event)">
-              <input type="text" id="set-inst-nama" placeholder="Nama Perusahaan" required>
-              <input type="text" id="set-inst-kode" placeholder="ID Pabrik (cth: #PLANT-BOGOR-01)" required>
-              <input type="text" id="set-inst-alamat" placeholder="Alamat Pabrik" required>
-              <input type="text" id="set-inst-telp" placeholder="Kontak / Telepon Perusahaan">
-              <button type="submit" class="btn-amber">Simpan Data Perusahaan</button>
+            <form onsubmit="submitSaveCompany(event)" style="display:flex;flex-direction:column;gap:12px;">
+              <label style="font-size:12px;font-weight:600;">Telepon<input type="text" id="set-inst-telp" placeholder="(0283) 4543731" style="width:100%;margin-top:4px;"></label>
+              <label style="font-size:12px;font-weight:600;">Nama Perusahaan<input type="text" id="set-inst-nama" placeholder="Nama Perusahaan" required style="width:100%;margin-top:4px;"></label>
+              <label style="font-size:12px;font-weight:600;">Email Resmi<input type="text" id="set-inst-email" placeholder="email@perusahaan.com" style="width:100%;margin-top:4px;"></label>
+              <label style="font-size:12px;font-weight:600;">Alamat Lengkap<textarea id="set-inst-alamat" rows="3" placeholder="Alamat lengkap perusahaan / pabrik" required style="width:100%;margin-top:4px;"></textarea></label>
+              <div><button type="submit" class="btn-amber">Simpan Data Perusahaan</button></div>
             </form>
           </div>
 
