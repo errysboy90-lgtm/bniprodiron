@@ -337,14 +337,17 @@
         <section id="tab-spk" class="tab-panel">
           <div class="card">
             <div class="card-head"><h3>Buat Perintah Produksi (SPK) Baru</h3></div>
-            <form class="form-grid" onsubmit="submitCreateSPK(event)">
-              <input type="text" id="spk-pelanggan" placeholder="Nama Pelanggan" required>
-              <select id="spk-sku" required></select>
-              <input type="number" id="spk-qty" placeholder="Qty Target" min="1" required>
-              <select id="spk-lini"><option value="UNP">Lini UNP</option><option value="Beugel">Lini Beugel</option><option value="Arm Brace">Lini Arm Brace</option><option value="Klem">Lini Klem</option></select>
-              <input type="text" id="spk-batch" placeholder="No. Batch (cth: B-2412A)" required>
-              <input type="date" id="spk-tanggal" required>
-              <button type="submit" class="btn-amber">Terbitkan SPK</button>
+            <form onsubmit="submitCreateSPK(event)">
+              <div class="form-grid">
+                <input type="text" id="spk-pelanggan" placeholder="Nama Pelanggan" required>
+                <select id="spk-lini"><option value="UNP">Lini UNP</option><option value="Beugel">Lini Beugel</option><option value="Arm Brace">Lini Arm Brace</option><option value="Klem">Lini Klem</option></select>
+                <input type="date" id="spk-tanggal" required>
+              </div>
+              <div id="spk-items-container" class="bom-rows"></div>
+              <div class="bom-actions">
+                <button type="button" class="btn-outline" onclick="addSpkItemRow()">+ Tambah Material / Item</button>
+                <button type="submit" class="btn-amber">Terbitkan SPK</button>
+              </div>
             </form>
           </div>
           <div class="card">
@@ -402,7 +405,7 @@
           </div>
           <div class="card">
             <div class="card-head"><h3>Katalog Master Produk</h3></div>
-            <div class="table-wrap"><table class="data-table"><thead><tr><th>SKU</th><th>Nama Produk</th><th>Kategori</th><th>Satuan</th><th>Netto (Kg)</th><th>HPP (Rp)</th><th>Status</th></tr></thead><tbody id="produk-tbody"></tbody></table></div>
+            <div class="table-wrap"><table class="data-table"><thead><tr><th>SKU</th><th>Nama Produk</th><th>Kategori</th><th>Satuan</th><th>Netto (Kg)</th><th>HPP (Rp)</th><th>Status</th><th>Aksi</th></tr></thead><tbody id="produk-tbody"></tbody></table></div>
           </div>
         </section>
 
@@ -426,7 +429,7 @@
           </div>
           <div class="card">
             <div class="card-head"><h3>Daftar Formula BOM Resep</h3></div>
-            <div class="table-wrap"><table class="data-table"><thead><tr><th>Kode BOM</th><th>Produk</th><th>Basis</th><th>Total Komponen</th><th>Est. HPP</th><th>Status</th></tr></thead><tbody id="bom-tbody"></tbody></table></div>
+            <div class="table-wrap"><table class="data-table"><thead><tr><th>Kode BOM</th><th>Produk</th><th>Basis</th><th>Total Komponen</th><th>Est. HPP</th><th>Status</th><th>Aksi</th></tr></thead><tbody id="bom-tbody"></tbody></table></div>
           </div>
         </section>
 
@@ -434,19 +437,23 @@
         <section id="tab-surat-jalan" class="tab-panel">
           <div class="card">
             <div class="card-head"><h3>Terbitkan Surat Jalan Armada</h3></div>
-            <form class="form-grid" onsubmit="submitCreateSJ(event)">
-              <select id="sj-spk" required></select>
-              <input type="text" id="sj-tujuan" placeholder="Alamat Tujuan" required>
-              <input type="number" id="sj-qty" placeholder="Qty Kirim" min="1" required>
-              <input type="text" id="sj-ekspedisi" placeholder="Ekspedisi / Armada" required>
-              <input type="text" id="sj-nopol" placeholder="No. Polisi" required>
-              <input type="date" id="sj-tgl" required>
-              <button type="submit" class="btn-amber">Terbitkan Surat Jalan</button>
+            <form onsubmit="submitCreateSJ(event)">
+              <div class="form-grid">
+                <input type="text" id="sj-tujuan" placeholder="Alamat Tujuan" required>
+                <input type="text" id="sj-ekspedisi" placeholder="Ekspedisi / Armada" required>
+                <input type="text" id="sj-nopol" placeholder="No. Polisi" required>
+                <input type="date" id="sj-tgl" required>
+              </div>
+              <div id="sj-items-container" class="bom-rows"></div>
+              <div class="bom-actions">
+                <button type="button" class="btn-outline" onclick="addSjItemRow()">+ Tambah Material / Item</button>
+                <button type="submit" class="btn-amber">Terbitkan Surat Jalan</button>
+              </div>
             </form>
           </div>
           <div class="card">
             <div class="card-head"><h3>Arsip Pengiriman Surat Jalan</h3></div>
-            <div class="table-wrap"><table class="data-table"><thead><tr><th>No. SJ</th><th>Kode SPK</th><th>Pelanggan</th><th>Tujuan</th><th>Qty Kirim</th><th>Armada</th><th>Tanggal</th><th>Status</th></tr></thead><tbody id="sj-tbody"></tbody></table></div>
+            <div class="table-wrap"><table class="data-table"><thead><tr><th>No. SJ</th><th>Kode SPK</th><th>Pelanggan</th><th>Tujuan</th><th>Qty Kirim</th><th>Armada</th><th>Tanggal</th><th>Status</th><th>Aksi</th></tr></thead><tbody id="sj-tbody"></tbody></table></div>
           </div>
         </section>
 
@@ -636,7 +643,7 @@
               <div class="pass-wrap"><input type="password" id="set-pjb-pin" placeholder="PIN 6 Digit" pattern="\d{6}" maxlength="6" required><button type="button" class="pass-eye-btn" onclick="togglePass('set-pjb-pin')" aria-label="Lihat PIN"><i data-lucide="eye"></i></button></div>
               <button type="submit" class="btn-amber">Tambah Pejabat</button>
             </form>
-            <div class="table-wrap"><table class="data-table"><thead><tr><th>ID</th><th>Nama</th><th>Jabatan</th><th>NIP</th><th>Email</th><th>Status</th></tr></thead><tbody id="pjb-settings-tbody"></tbody></table></div>
+            <div class="table-wrap"><table class="data-table"><thead><tr><th>ID</th><th>Nama</th><th>Jabatan</th><th>NIP</th><th>Email</th><th>Status</th><th>Aksi</th></tr></thead><tbody id="pjb-settings-tbody"></tbody></table></div>
           </div>
 
           <div class="card">

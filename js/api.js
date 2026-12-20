@@ -217,7 +217,12 @@
 
       if (action === 'createSPK') {
         var kode = 'SPK-' + ym + '-' + ('00' + (db.spk.length + 1)).slice(-3);
-        db.spk.unshift({ ID_SPK: 'SPK-' + (101 + db.spk.length), Kode_SPK: kode, Pelanggan: data.Pelanggan, SKU: data.SKU, Nama_Produk: data.Nama_Produk, Qty_Target: Number(data.Qty_Target), Satuan: data.Satuan || 'Kg', Lini: data.Lini, Batch: data.Batch, Status: 'Antrean', Catatan_QC: '', Tanggal: data.Tanggal || today });
+        var items = Array.isArray(data.items) && data.items.length ? data.items : null;
+        var sku = items ? items.map(function(x) { return x.SKU; }).join(', ') : data.SKU;
+        var namaProd = items ? items.map(function(x) { return x.Nama_Produk + ' (' + x.Qty_Target + ' ' + x.Satuan + ')'; }).join('; ') : data.Nama_Produk;
+        var qtyTot = items ? items.reduce(function(a, b) { return a + (Number(b.Qty_Target) || 0); }, 0) : Number(data.Qty_Target);
+        var sat = items ? items[0].Satuan : (data.Satuan || 'Kg');
+        db.spk.unshift({ ID_SPK: 'SPK-' + (101 + db.spk.length), Kode_SPK: kode, Pelanggan: data.Pelanggan, SKU: sku, Nama_Produk: namaProd, Qty_Target: qtyTot, Satuan: sat, Lini: data.Lini, Batch: items ? JSON.stringify(items) : '-', Status: 'Antrean', Catatan_QC: '', Tanggal: data.Tanggal || today });
         saveDemoDB(db);
         return resolve({ success: true, data: { kode: kode } });
       }
@@ -275,10 +280,31 @@
       }
       if (action === 'createSuratJalan') {
         var sjNo = 'SJ-' + ym + '-' + ('00' + (db.suratJalan.length + 1)).slice(-3);
-        var spkRef = db.spk.find(function(x) { return x.Kode_SPK === data.Kode_SPK; });
-        db.suratJalan.unshift({ No_SJ: sjNo, Kode_SPK: data.Kode_SPK, Pelanggan: spkRef ? spkRef.Pelanggan : '-', Tujuan: data.Tujuan, Qty_Kirim: Number(data.Qty_Kirim), Satuan: spkRef ? spkRef.Satuan : 'Kg', Ekspedisi: data.Ekspedisi, No_Polisi: data.No_Polisi, Tanggal_Kirim: data.Tanggal_Kirim || today, Status_Kirim: 'Terbit/Dikirim' });
+        var items = Array.isArray(data.items) && data.items.length ? data.items : [{ Kode_SPK: data.Kode_SPK, Qty_Kirim: data.Qty_Kirim, Satuan: data.Satuan }];
+        var spkRef = db.spk.find(function(x) { return x.Kode_SPK === items[0].Kode_SPK; });
+        var qtyTot = items.reduce(function(a, b) { return a + (Number(b.Qty_Kirim) || 0); }, 0);
+        var spkCodes = items.map(function(x) { return x.Kode_SPK; }).join(', ');
+        db.suratJalan.unshift({ No_SJ: sjNo, Kode_SPK: spkCodes, Pelanggan: spkRef ? spkRef.Pelanggan : '-', Tujuan: data.Tujuan, Qty_Kirim: qtyTot, Satuan: items[0].Satuan || (spkRef ? spkRef.Satuan : 'Kg'), Ekspedisi: data.Ekspedisi, No_Polisi: data.No_Polisi, Tanggal_Kirim: data.Tanggal_Kirim || today, Status_Kirim: 'Terbit/Dikirim' });
         saveDemoDB(db);
         return resolve({ success: true, data: { noSj: sjNo } });
+      }
+      if (action === 'updateRecord') {
+        var recMap = { spk: ['spk', 'ID_SPK'], bahan: ['bahanBaku', 'ID_Material'], pr: ['purchaseRequests', 'ID_PR'], produk: ['masterProduk', 'SKU'], bom: ['bomResep', 'Kode_BOM'], sj: ['suratJalan', 'No_SJ'], doc: ['deDokumen', 'id'], pejabat: ['dePejabat', 'id'] };
+        var rm = recMap[data.type];
+        if (rm) {
+          var row = db[rm[0]].find(function(r) { return String(r[rm[1]]) === String(data.id); });
+          if (row) { Object.assign(row, data.fields || {}); saveDemoDB(db); }
+        }
+        return resolve({ success: true, data: {} });
+      }
+      if (action === 'deleteRecord') {
+        var delMap = { spk: ['spk', 'ID_SPK'], bahan: ['bahanBaku', 'ID_Material'], pr: ['purchaseRequests', 'ID_PR'], produk: ['masterProduk', 'SKU'], bom: ['bomResep', 'Kode_BOM'], sj: ['suratJalan', 'No_SJ'], doc: ['deDokumen', 'id'], pejabat: ['dePejabat', 'id'] };
+        var dm = delMap[data.type];
+        if (dm) {
+          db[dm[0]] = db[dm[0]].filter(function(r) { return String(r[dm[1]]) !== String(data.id); });
+          saveDemoDB(db);
+        }
+        return resolve({ success: true, data: {} });
       }
       if (action === 'saveUser') {
         if (data.ID_Pengguna) {
