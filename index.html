@@ -130,7 +130,7 @@
           <h2>Atasi Tantangan Inti Operasional Pabrik</h2>
           <p class="lp-sub-light">Arsitektur modular berkecepatan tinggi dengan caching berlapis &amp; Instant UX.</p>
           <div class="lp-cards-3">
-            <div class="lp-sol-card card-sand" onclick="scrollToLogin()"><i data-lucide="gauge"></i><h3>Performa &amp; Kapasitas</h3><p>Pantau SPK Lini A, B, C serta utilisasi kapasitas bulanan &amp; tahunan.</p><span class="lp-card-arrow"><i data-lucide="arrow-right"></i></span></div>
+            <div class="lp-sol-card card-sand" onclick="scrollToLogin()"><i data-lucide="gauge"></i><h3>Performa &amp; Kapasitas</h3><p>Pantau SPK Lini UNP, B, C, D serta utilisasi kapasitas bulanan &amp; tahunan.</p><span class="lp-card-arrow"><i data-lucide="arrow-right"></i></span></div>
             <div class="lp-sol-card card-mint" onclick="scrollToLogin()"><i data-lucide="sliders-horizontal"></i><h3>Optimasi Proses &amp; BOM</h3><p>Standarisasi resep multi-komponen, audit BOM, dan kalkulasi HPP.</p><span class="lp-card-arrow"><i data-lucide="arrow-right"></i></span></div>
             <div class="lp-sol-card card-pale" onclick="scrollToLogin()"><i data-lucide="users"></i><h3>Tim, RBAC &amp; Surat QR</h3><p>Pemisahan wewenang 5 peran &amp; penerbitan surat resmi bertanda tangan PIN.</p><span class="lp-card-arrow"><i data-lucide="arrow-right"></i></span></div>
           </div>
@@ -147,7 +147,7 @@
           <button type="button" class="btn-amber" onclick="openWorkstationModal()">Akses Semua Modul <i data-lucide="arrow-right"></i></button>
         </div>
         <div class="lp-sector-cards">
-          <div class="lp-sector-card"><img src="https://images.unsplash.com/photo-1565043666747-69f6646db940?auto=format&fit=crop&w=600&q=80" alt="Lini Produksi"><div class="lp-sector-label"><i data-lucide="factory"></i> Produksi Lini A, B &amp; C</div></div>
+          <div class="lp-sector-card"><img src="https://images.unsplash.com/photo-1565043666747-69f6646db940?auto=format&fit=crop&w=600&q=80" alt="Lini Produksi"><div class="lp-sector-label"><i data-lucide="factory"></i> Produksi Lini UNP, B, C &amp; D</div></div>
           <div class="lp-sector-card"><img src="https://images.unsplash.com/photo-1586528116311-ad8dd3c8310d?auto=format&fit=crop&w=600&q=80" alt="Gudang Bahan Baku"><div class="lp-sector-label"><i data-lucide="warehouse"></i> Bahan Baku &amp; ROP</div></div>
           <div class="lp-sector-card"><img src="https://images.unsplash.com/photo-1532187863486-abf9dbad1b69?auto=format&fit=crop&w=600&q=80" alt="Lab QC dan BOM"><div class="lp-sector-label"><i data-lucide="flask-conical"></i> Lab QC &amp; Formula BOM</div></div>
           <div class="lp-sector-card"><img src="https://images.unsplash.com/photo-1601584115197-04ecc0da31d7?auto=format&fit=crop&w=600&q=80" alt="Armada Surat Jalan"><div class="lp-sector-label"><i data-lucide="truck"></i> Armada &amp; Surat Jalan</div></div>
@@ -203,9 +203,10 @@
             </select>
             <select id="login-ws" aria-label="Stasiun Kerja">
               <option value="WS-MAIN-01">WS-MAIN-01</option>
-              <option value="WS-LINI-A">WS-LINI-A</option>
+              <option value="WS-LINI-UNP">WS-LINI-UNP</option>
               <option value="WS-LINI-B">WS-LINI-B</option>
               <option value="WS-LINI-C">WS-LINI-C</option>
+              <option value="WS-LINI-D">WS-LINI-D</option>
               <option value="WS-QC-LAB">WS-QC-LAB</option>
               <option value="WS-GUDANG">WS-GUDANG</option>
             </select>
@@ -300,7 +301,7 @@
             <div class="filter-group">
               <label>Tahun <select id="dash-tahun" onchange="renderDashboard()"><option value="2026">2026</option><option value="2025">2025</option><option value="ALL">Semua</option></select></label>
               <label>Bulan <select id="dash-bulan" onchange="renderDashboard()"></select></label>
-              <label>Lini <select id="dash-lini" onchange="renderDashboard()"><option value="ALL">Semua Lini</option><option value="A">Lini A</option><option value="B">Lini B</option><option value="C">Lini C</option></select></label>
+              <label>Lini <select id="dash-lini" onchange="renderDashboard()"><option value="ALL">Semua Lini</option><option value="UNP">Lini UNP</option><option value="B">Lini B</option><option value="C">Lini C</option><option value="D">Lini D</option></select></label>
             </div>
             <button type="button" class="btn-outline" onclick="refreshData(true)"><i data-lucide="refresh-cw"></i> Sinkronkan</button>
           </div>
@@ -340,7 +341,7 @@
               <input type="text" id="spk-pelanggan" placeholder="Nama Pelanggan" required>
               <select id="spk-sku" required></select>
               <input type="number" id="spk-qty" placeholder="Qty Target" min="1" required>
-              <select id="spk-lini"><option value="A">Lini A</option><option value="B">Lini B</option><option value="C">Lini C</option></select>
+              <select id="spk-lini"><option value="UNP">Lini UNP</option><option value="B">Lini B</option><option value="C">Lini C</option><option value="D">Lini D</option></select>
               <input type="text" id="spk-batch" placeholder="No. Batch (cth: B-2412A)" required>
               <input type="date" id="spk-tanggal" required>
               <button type="submit" class="btn-amber">Terbitkan SPK</button>
@@ -463,7 +464,7 @@
             </div>
             <div class="filter-bar-inline">
               <label>Tanggal Acuan <input type="date" id="rep-tanggal" onchange="reloadCurrentReport()"></label>
-              <label>Lini <select id="rep-lini" onchange="reloadCurrentReport()"><option value="ALL">Semua Lini</option><option value="A">Lini A</option><option value="B">Lini B</option><option value="C">Lini C</option></select></label>
+              <label>Lini <select id="rep-lini" onchange="reloadCurrentReport()"><option value="ALL">Semua Lini</option><option value="UNP">Lini UNP</option><option value="B">Lini B</option><option value="C">Lini C</option><option value="D">Lini D</option></select></label>
               <button type="button" class="btn-outline" onclick="exportReportCSV()"><i data-lucide="download"></i> Ekspor .CSV</button>
               <button type="button" class="btn-amber" onclick="switchTab('cetak-a4')"><i data-lucide="printer"></i> Pratinjau Cetak A4</button>
             </div>

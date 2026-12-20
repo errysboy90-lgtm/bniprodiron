@@ -275,7 +275,7 @@ select, input[type="text"], input[type="number"], input[type="password"], input[
 .kpi-card strong { font-size: 26px; font-weight: 700; }
 .kpi-card small { font-size: 11px; color: var(--text-muted); }
 
-.kapasitas-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+.kapasitas-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; }
 .kap-card { background: var(--bg-elevated); border: 1px solid var(--border-subtle); border-radius: 8px; padding: 14px; }
 .kap-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
 .kap-bar-bg { height: 8px; background: rgba(255,255,255,0.1); border-radius: 99px; overflow: hidden; margin: 8px 0; }

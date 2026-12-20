@@ -111,8 +111,8 @@ function openWorkstationModal() {
     '<option value="Operator Produksi">Operator Produksi</option><option value="Quality Control (QC)">Quality Control (QC)</option>' +
     '<option value="Logistik & Gudang">Logistik & Gudang</option></select></label>' +
     '<label style="font-size:12px;">Stasiun Kerja<select id="m-login-ws" style="width:100%;margin-top:4px;">' +
-    '<option value="WS-MAIN-01">WS-MAIN-01</option><option value="WS-LINI-A">WS-LINI-A</option>' +
-    '<option value="WS-LINI-B">WS-LINI-B</option><option value="WS-LINI-C">WS-LINI-C</option>' +
+    '<option value="WS-MAIN-01">WS-MAIN-01</option><option value="WS-LINI-UNP">WS-LINI-UNP</option>' +
+    '<option value="WS-LINI-B">WS-LINI-B</option><option value="WS-LINI-C">WS-LINI-C</option><option value="WS-LINI-D">WS-LINI-D</option>' +
     '<option value="WS-QC-LAB">WS-QC-LAB</option><option value="WS-GUDANG">WS-GUDANG</option></select></label>' +
     '<label style="font-size:12px;">NIK Operator<input type="text" id="m-login-nik" value="BNI-0001" required style="width:100%;margin-top:4px;"></label>' +
     '<label style="font-size:12px;">Kata Sandi<input type="password" id="m-login-pass" placeholder="Masukkan kata sandi" required style="width:100%;margin-top:4px;"></label>' +
@@ -313,7 +313,7 @@ function renderKapasitasGrid(thn, bln, liniFilter) {
   var d = APP_STATE.data;
   var targetYear = thn === 'ALL' ? new Date().getFullYear() : Number(thn);
   var targetMonth = bln === 'ALL' ? (new Date().getMonth() + 1) : Number(bln);
-  var lines = liniFilter === 'ALL' ? ['A', 'B', 'C'] : [liniFilter];
+  var lines = liniFilter === 'ALL' ? ['UNP', 'B', 'C', 'D'] : [liniFilter];
 
   document.getElementById('kapasitas-grid').innerHTML = lines.map(function(ln) {
     var kb = d.kapasitas.find(function(k) { return Number(k.Tahun) === targetYear && Number(k.Bulan_Index) === targetMonth && k.Lini === ln; });
@@ -328,11 +328,13 @@ function renderKapasitasGrid(thn, bln, liniFilter) {
       }
     });
     var tb = kb ? Number(kb.Kapasitas_Target) : 0, tt = kt ? Number(kt.Kapasitas_Target) : 0;
+    var satB = (kb && kb.Satuan) ? kb.Satuan : 'Kg';
+    var satT = (kt && kt.Satuan) ? kt.Satuan : 'Kg';
     var pb = tb > 0 ? Math.round((rb / tb) * 100) : 0, pt = tt > 0 ? Math.round((rt / tt) * 100) : 0;
     return '<div class="kap-card"><div class="kap-top"><strong>Lini ' + ln + '</strong><span class="mono">' + (NAMA_BULAN[targetMonth - 1] || '') + ' ' + targetYear + '</span></div>' +
-      '<div class="muted">Bulanan: <strong class="mono">' + rb.toLocaleString('id-ID') + ' / ' + tb.toLocaleString('id-ID') + ' Kg (' + pb + '%)</strong></div>' +
+      '<div class="muted">Bulanan: <strong class="mono">' + rb.toLocaleString('id-ID') + ' / ' + tb.toLocaleString('id-ID') + ' ' + escapeHtml(satB) + ' (' + pb + '%)</strong></div>' +
       '<div class="kap-bar-bg"><div class="kap-bar-fill ' + (pb > 95 ? 'overload' : 'optimal') + '" style="width:' + Math.min(100, pb) + '%"></div></div>' +
-      '<div class="muted">Tahunan: <strong class="mono">' + rt.toLocaleString('id-ID') + ' / ' + tt.toLocaleString('id-ID') + ' Kg (' + pt + '%)</strong></div>' +
+      '<div class="muted">Tahunan: <strong class="mono">' + rt.toLocaleString('id-ID') + ' / ' + tt.toLocaleString('id-ID') + ' ' + escapeHtml(satT) + ' (' + pt + '%)</strong></div>' +
       '<div class="kap-bar-bg"><div class="kap-bar-fill" style="width:' + Math.min(100, pt) + '%"></div></div></div>';
   }).join('');
 }
@@ -638,9 +640,10 @@ function openKapasitasModal() {
     '<form onsubmit="submitKapasitas(event)" class="form-grid">' +
     '<label style="font-size:12px;">Tahun<input type="number" id="kap-thn" value="2026" required style="width:100%;margin-top:4px;"></label>' +
     '<label style="font-size:12px;">Bulan<select id="kap-bln" style="width:100%;margin-top:4px;">' + NAMA_BULAN.map(function(n, i) { return '<option value="' + (i + 1) + '"' + ((i + 1) === curMonth ? ' selected' : '') + '>' + n + '</option>'; }).join('') + '</select></label>' +
-    '<label style="font-size:12px;">Lini<select id="kap-lini" style="width:100%;margin-top:4px;"><option value="A">Lini A</option><option value="B">Lini B</option><option value="C">Lini C</option></select></label>' +
-    '<label style="font-size:12px;">Target Bulanan (Kg)<input type="number" id="kap-target-bulan" placeholder="Contoh: 45000" min="1" style="width:100%;margin-top:4px;"></label>' +
-    '<label style="font-size:12px;">Target Tahunan (Kg)<input type="number" id="kap-target-tahun" placeholder="Contoh: 540000" min="1" style="width:100%;margin-top:4px;"></label>' +
+    '<label style="font-size:12px;">Lini<select id="kap-lini" style="width:100%;margin-top:4px;"><option value="UNP">Lini UNP</option><option value="B">Lini B</option><option value="C">Lini C</option><option value="D">Lini D</option></select></label>' +
+    '<label style="font-size:12px;">Satuan<select id="kap-satuan" style="width:100%;margin-top:4px;"><option value="Kg">Kg</option><option value="Ton">Ton</option><option value="Pcs">Pcs</option><option value="Zak">Zak</option><option value="Unit">Unit</option></select></label>' +
+    '<label style="font-size:12px;">Target Bulanan<input type="number" id="kap-target-bulan" placeholder="Contoh: 45000" min="1" style="width:100%;margin-top:4px;"></label>' +
+    '<label style="font-size:12px;">Target Tahunan<input type="number" id="kap-target-tahun" placeholder="Contoh: 540000" min="1" style="width:100%;margin-top:4px;"></label>' +
     '<div style="display:flex;align-items:flex-end;"><button type="submit" class="btn-amber" style="width:100%;">Simpan Kapasitas</button></div></form>';
   document.getElementById('app-modal').classList.remove('hidden');
 }
@@ -650,6 +653,7 @@ function submitKapasitas(e) {
   var thn = document.getElementById('kap-thn').value;
   var bln = document.getElementById('kap-bln').value;
   var lini = document.getElementById('kap-lini').value;
+  var satuan = document.getElementById('kap-satuan').value || 'Kg';
   var targetBulan = Number(document.getElementById('kap-target-bulan').value) || 0;
   var targetTahun = Number(document.getElementById('kap-target-tahun').value) || 0;
 
@@ -659,10 +663,10 @@ function submitKapasitas(e) {
 
   var tasks = [];
   if (targetBulan > 0) {
-    tasks.push(API.call('saveKapasitas', { Tahun: thn, Bulan_Index: bln, Lini: lini, Kapasitas_Target: targetBulan }, APP_STATE.token));
+    tasks.push(API.call('saveKapasitas', { Tahun: thn, Bulan_Index: bln, Lini: lini, Satuan: satuan, Kapasitas_Target: targetBulan }, APP_STATE.token));
   }
   if (targetTahun > 0) {
-    tasks.push(API.call('saveKapasitas', { Tahun: thn, Bulan_Index: 0, Lini: lini, Kapasitas_Target: targetTahun }, APP_STATE.token));
+    tasks.push(API.call('saveKapasitas', { Tahun: thn, Bulan_Index: 0, Lini: lini, Satuan: satuan, Kapasitas_Target: targetTahun }, APP_STATE.token));
   }
 
   Promise.all(tasks).then(function() {

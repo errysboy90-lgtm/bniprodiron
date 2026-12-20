@@ -71,18 +71,20 @@
     var m = Number(today.slice(5, 7));
     var db = {
       spk: [
-        { ID_SPK: 'SPK-101', Kode_SPK: 'SPK-' + ym + '-001', Pelanggan: 'PT Astra Komponen', SKU: 'BNI-PP-01', Nama_Produk: 'Resin Komposit Grade A', Qty_Target: 18000, Satuan: 'Kg', Lini: 'A', Batch: 'B-2412A', Status: 'Selesai QC', Catatan_QC: 'Lolos uji tarik', Tanggal: today },
+        { ID_SPK: 'SPK-101', Kode_SPK: 'SPK-' + ym + '-001', Pelanggan: 'PT Astra Komponen', SKU: 'BNI-PP-01', Nama_Produk: 'Resin Komposit Grade A', Qty_Target: 18000, Satuan: 'Kg', Lini: 'UNP', Batch: 'B-2412A', Status: 'Selesai QC', Catatan_QC: 'Lolos uji tarik', Tanggal: today },
         { ID_SPK: 'SPK-102', Kode_SPK: 'SPK-' + ym + '-002', Pelanggan: 'PT Indopack Makmur', SKU: 'BNI-HD-02', Nama_Produk: 'Pellet HDPE High-Density', Qty_Target: 14500, Satuan: 'Kg', Lini: 'B', Batch: 'B-2412B', Status: 'Selesai QC', Catatan_QC: 'Sesuai standar', Tanggal: today },
-        { ID_SPK: 'SPK-103', Kode_SPK: 'SPK-' + ym + '-003', Pelanggan: 'PT Sinar Plastik', SKU: 'BNI-PP-01', Nama_Produk: 'Resin Komposit Grade A', Qty_Target: 12000, Satuan: 'Kg', Lini: 'A', Batch: 'B-2412C', Status: 'Proses', Catatan_QC: '', Tanggal: today },
+        { ID_SPK: 'SPK-103', Kode_SPK: 'SPK-' + ym + '-003', Pelanggan: 'PT Sinar Plastik', SKU: 'BNI-PP-01', Nama_Produk: 'Resin Komposit Grade A', Qty_Target: 12000, Satuan: 'Kg', Lini: 'UNP', Batch: 'B-2412C', Status: 'Proses', Catatan_QC: '', Tanggal: today },
         { ID_SPK: 'SPK-104', Kode_SPK: 'SPK-' + ym + '-004', Pelanggan: 'CV Poly Jaya', SKU: 'BNI-AD-03', Nama_Produk: 'Additive Stabilizer UV-90', Qty_Target: 6500, Satuan: 'Kg', Lini: 'C', Batch: 'B-2412D', Status: 'Menunggu QC', Catatan_QC: '', Tanggal: today }
       ],
       kapasitas: [
-        { ID_Kapasitas: 'KAP-' + y + '-B-A', Tahun: y, Bulan_Index: m, Lini: 'A', Kapasitas_Target: 45000, Satuan: 'Kg', Jam_Operasi_Efektif: 480 },
+        { ID_Kapasitas: 'KAP-' + y + '-B-UNP', Tahun: y, Bulan_Index: m, Lini: 'UNP', Kapasitas_Target: 45000, Satuan: 'Kg', Jam_Operasi_Efektif: 480 },
         { ID_Kapasitas: 'KAP-' + y + '-B-B', Tahun: y, Bulan_Index: m, Lini: 'B', Kapasitas_Target: 38000, Satuan: 'Kg', Jam_Operasi_Efektif: 460 },
         { ID_Kapasitas: 'KAP-' + y + '-B-C', Tahun: y, Bulan_Index: m, Lini: 'C', Kapasitas_Target: 32000, Satuan: 'Kg', Jam_Operasi_Efektif: 440 },
-        { ID_Kapasitas: 'KAP-' + y + '-T-A', Tahun: y, Bulan_Index: 0, Lini: 'A', Kapasitas_Target: 540000, Satuan: 'Kg', Jam_Operasi_Efektif: 5760 },
+        { ID_Kapasitas: 'KAP-' + y + '-B-D', Tahun: y, Bulan_Index: m, Lini: 'D', Kapasitas_Target: 30000, Satuan: 'Kg', Jam_Operasi_Efektif: 440 },
+        { ID_Kapasitas: 'KAP-' + y + '-T-UNP', Tahun: y, Bulan_Index: 0, Lini: 'UNP', Kapasitas_Target: 540000, Satuan: 'Kg', Jam_Operasi_Efektif: 5760 },
         { ID_Kapasitas: 'KAP-' + y + '-T-B', Tahun: y, Bulan_Index: 0, Lini: 'B', Kapasitas_Target: 456000, Satuan: 'Kg', Jam_Operasi_Efektif: 5520 },
-        { ID_Kapasitas: 'KAP-' + y + '-T-C', Tahun: y, Bulan_Index: 0, Lini: 'C', Kapasitas_Target: 384000, Satuan: 'Kg', Jam_Operasi_Efektif: 5280 }
+        { ID_Kapasitas: 'KAP-' + y + '-T-C', Tahun: y, Bulan_Index: 0, Lini: 'C', Kapasitas_Target: 384000, Satuan: 'Kg', Jam_Operasi_Efektif: 5280 },
+        { ID_Kapasitas: 'KAP-' + y + '-T-D', Tahun: y, Bulan_Index: 0, Lini: 'D', Kapasitas_Target: 360000, Satuan: 'Kg', Jam_Operasi_Efektif: 5280 }
       ],
       bahanBaku: [
         { ID_Material: 'MAT-001', Kode_Material: 'RM-POL-01', Nama_Material: 'Monomer Base M-100', Kategori: 'Bahan Utama', Lokasi_Rak: 'RAK-A1', Stok_Saat_Ini: 4200, Stok_Min_ROP: 1500, Satuan: 'Kg', Supplier: 'PT Petrokimia Nusantara', Status_ROP: 'Aman' },
@@ -221,8 +223,8 @@
       }
       if (action === 'saveKapasitas') {
         var kExist = db.kapasitas.find(function(k) { return Number(k.Tahun) === Number(data.Tahun) && Number(k.Bulan_Index) === Number(data.Bulan_Index) && k.Lini === data.Lini; });
-        if (kExist) kExist.Kapasitas_Target = Number(data.Kapasitas_Target);
-        else db.kapasitas.push({ ID_Kapasitas: 'KAP-' + data.Tahun + '-' + data.Lini, Tahun: Number(data.Tahun), Bulan_Index: Number(data.Bulan_Index), Lini: data.Lini, Kapasitas_Target: Number(data.Kapasitas_Target), Satuan: 'Kg', Jam_Operasi_Efektif: 480 });
+        if (kExist) { kExist.Kapasitas_Target = Number(data.Kapasitas_Target); kExist.Satuan = data.Satuan || kExist.Satuan || 'Kg'; }
+        else db.kapasitas.push({ ID_Kapasitas: 'KAP-' + data.Tahun + '-' + data.Lini, Tahun: Number(data.Tahun), Bulan_Index: Number(data.Bulan_Index), Lini: data.Lini, Kapasitas_Target: Number(data.Kapasitas_Target), Satuan: data.Satuan || 'Kg', Jam_Operasi_Efektif: 480 });
         saveDemoDB(db);
         return resolve({ success: true, data: {} });
       }
