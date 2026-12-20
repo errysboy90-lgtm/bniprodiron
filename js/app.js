@@ -634,7 +634,20 @@ function markPRReceived(idPr) {
   }).catch(function(err) { showToast(err.message); });
 }
 
+function getNextProductSKU() {
+  var list = (APP_STATE.data && APP_STATE.data.masterProduk) ? APP_STATE.data.masterProduk : [];
+  var maxNum = 0;
+  list.forEach(function(p) {
+    var m = String(p.SKU || '').match(/BNI-PROD-(\d+)/i);
+    if (m && Number(m[1]) > maxNum) maxNum = Number(m[1]);
+  });
+  var next = maxNum > 0 ? maxNum + 1 : list.length + 1;
+  return 'BNI-PROD-' + ('0' + next).slice(-2);
+}
+
 function renderProdukTable() {
+  var skuInp = document.getElementById('prod-sku');
+  if (skuInp && !skuInp.value) skuInp.value = getNextProductSKU();
   document.getElementById('produk-tbody').innerHTML = APP_STATE.data.masterProduk.map(function(p) {
     return '<tr><td class="mono">' + escapeHtml(p.SKU) + '</td><td>' + escapeHtml(p.Nama_Produk) + '</td><td>' + escapeHtml(p.Kategori) +
       '</td><td>' + escapeHtml(p.Satuan) + '</td><td class="mono">' + p.Berat_Netto_Kg + '</td><td class="mono">Rp ' +
@@ -649,7 +662,12 @@ function submitCreateProduk(e) {
     SKU: document.getElementById('prod-sku').value, Nama_Produk: document.getElementById('prod-nama').value,
     Kategori: document.getElementById('prod-kat').value, Satuan: document.getElementById('prod-sat').value,
     Berat_Netto_Kg: document.getElementById('prod-netto').value, Harga_HPP: document.getElementById('prod-hpp').value
-  }, APP_STATE.token).then(function() { showToast('Master produk ditambahkan.'); e.target.reset(); refreshData(true); });
+  }, APP_STATE.token).then(function() {
+    showToast('Master produk ditambahkan.');
+    e.target.reset();
+    document.getElementById('prod-sku').value = '';
+    refreshData(true);
+  });
 }
 
 function renderBomTable() {
@@ -936,15 +954,20 @@ function sanitizeCsvCell(val) {
   return '"' + s.replace(/"/g, '""') + '"';
 }
 
-function exportReportCSV() {
+function exportReportExcel() {
   if (!APP_STATE.lastReport || !APP_STATE.lastReport.rows.length) return showToast('Tidak ada data untuk diekspor.');
-  var header = ['Kode_SPK', 'Pelanggan', 'Nama_Produk', 'Lini', 'Qty_Target', 'Satuan', 'Status', 'Tanggal'];
-  var lines = [header.join(',')].concat(APP_STATE.lastReport.rows.map(function(r) {
-    return [r.Kode_SPK, r.Pelanggan, r.Nama_Produk, r.Lini, r.Qty_Target, r.Satuan, r.Status, r.Tanggal].map(sanitizeCsvCell).join(',');
-  }));
+  var rowsHtml = APP_STATE.lastReport.rows.map(function(r) {
+    return '<tr><td>' + escapeHtml(r.Kode_SPK) + '</td><td>' + escapeHtml(r.Pelanggan) + '</td><td>' + escapeHtml(r.Nama_Produk) +
+      '</td><td>Lini ' + escapeHtml(r.Lini) + '</td><td>' + escapeHtml(r.Qty_Target) + '</td><td>' + escapeHtml(r.Satuan) +
+      '</td><td>' + escapeHtml(r.Status) + '</td><td>' + escapeHtml(r.Tanggal) + '</td></tr>';
+  }).join('');
+  var html = '\uFEFF<html><head><meta charset="UTF-8"></head><body>' +
+    '<h3>Laporan Produksi (' + escapeHtml(APP_STATE.currentReportMode.toUpperCase()) + ') — PT. Bagus Nusantara Indah</h3>' +
+    '<table border="1"><thead><tr><th>Kode SPK</th><th>Pelanggan</th><th>Nama Produk</th><th>Lini</th><th>Qty Target</th><th>Satuan</th><th>Status</th><th>Tanggal</th></tr></thead>' +
+    '<tbody>' + rowsHtml + '</tbody></table></body></html>';
   var a = document.createElement('a');
-  a.href = URL.createObjectURL(new Blob([lines.join('\n')], { type: 'text/csv;charset=utf-8;' }));
-  a.download = 'Laporan_Produksi_' + APP_STATE.currentReportMode + '.csv';
+  a.href = URL.createObjectURL(new Blob([html], { type: 'application/vnd.ms-excel;charset=utf-8;' }));
+  a.download = 'Laporan_Produksi_' + APP_STATE.currentReportMode + '.xls';
   a.click();
 }
 
