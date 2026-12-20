@@ -1,0 +1,619 @@
+<!DOCTYPE html>
+<html lang="id" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>BNI PlantOps — Sistem Operasi &amp; Logistik Pabrik v2.4 PRO</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+  <div id="demo-banner" class="demo-banner hidden">
+    <span>Mode Demo Lokal aktif (data tersimpan di browser). Isi <code>GAS_URL</code> di <code>js/config.js</code> untuk koneksi Google Sheets.</span>
+  </div>
+
+  <!-- ==================== 1. LANDING PAGE (PRE-LOGIN) ==================== -->
+  <div id="landing-view" class="landing-wrapper">
+    <header class="lp-navbar">
+      <div class="lp-container lp-nav-inner">
+        <a href="#lp-hero" class="lp-brand">
+          <span class="lp-brand-icon"><i data-lucide="box"></i></span>
+          <span class="lp-brand-text">
+            <strong>BNI PlantOps</strong>
+            <small>#PLANT-BOGOR-01</small>
+          </span>
+        </a>
+        <nav class="lp-nav-links">
+          <a href="#lp-platform">Platform</a>
+          <a href="#lp-solusi">Solusi</a>
+          <a href="#lp-pilar">Lini &amp; Modul</a>
+          <a href="#lp-alur">Alur Kerja</a>
+          <a href="#lp-dampak">Dampak</a>
+        </nav>
+        <div class="lp-nav-actions">
+          <button type="button" class="lp-link-btn" onclick="openWorkstationModal()">Masuk Sistem</button>
+          <button type="button" class="btn-amber" onclick="scrollToLogin()">
+            Masuk ke Aplikasi <i data-lucide="arrow-right"></i>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <section id="lp-hero" class="lp-hero">
+      <div class="lp-hero-bg" style="background-image: url('https://images.unsplash.com/photo-1513828583688-c52646db42da?auto=format&fit=crop&w=1600&q=80');"></div>
+      <div class="lp-hero-overlay"></div>
+      <div class="lp-container lp-hero-content">
+        <div class="lp-hero-left">
+          <div class="lp-eyebrow"><span class="lp-line"></span> SISTEM OPERASI INDUSTRI • PT. BAGUS NUSANTARA INDAH</div>
+          <h1>Pabrik Lebih Cerdas,<br>Operasi Terkendali</h1>
+          <p class="lp-hero-sub">
+            Platform terpadu untuk visibilitas produksi <em>real-time</em>, kontrol kapasitas bulanan &amp; tahunan, peringatan stok bahan baku (ROP), formula BOM, surat menyurat ber-QR, serta logistik pengiriman dalam satu sistem.
+          </p>
+          <div class="lp-hero-cta">
+            <button type="button" class="btn-amber btn-lg" onclick="openWorkstationModal()">
+              Masuk Workstation <i data-lucide="arrow-right"></i>
+            </button>
+            <a href="#lp-platform" class="btn-outline-light btn-lg">Jelajahi Platform</a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="lp-platform" class="lp-section lp-sand">
+      <div class="lp-container lp-grid-2">
+        <div class="lp-tablet-wrap">
+          <div class="lp-tablet-frame">
+            <div class="lp-tablet-screen">
+              <div class="lp-tab-sidebar">
+                <div class="lp-tab-logo"><i data-lucide="box"></i> BNI PlantOps</div>
+                <div class="lp-tab-item active"><i data-lucide="layout-dashboard"></i> Ringkasan</div>
+                <div class="lp-tab-item"><i data-lucide="clipboard-list"></i> SPK Produksi</div>
+                <div class="lp-tab-item"><i data-lucide="package"></i> Bahan Baku</div>
+                <div class="lp-tab-item"><i data-lucide="flask-conical"></i> BOM Resep</div>
+                <div class="lp-tab-item"><i data-lucide="file-text"></i> Surat Resmi</div>
+              </div>
+              <div class="lp-tab-main">
+                <div class="lp-tab-head">
+                  <span>Ringkasan Pabrik • #PLANT-BOGOR-01</span>
+                  <span class="lp-live-dot">● LIVE</span>
+                </div>
+                <div class="lp-tab-body">
+                  <div>
+                    <div class="lp-tab-stat-row">
+                      <div><small>SPK Aktif</small><strong id="pub-active-spk" class="mono">2</strong></div>
+                      <div><small>Lini Aktif</small><strong id="pub-active-lines" class="mono">3</strong></div>
+                    </div>
+                    <svg class="lp-sparkline" viewBox="0 0 200 60" fill="none">
+                      <path d="M5 48 C 35 42, 55 20, 85 28 C 115 36, 140 12, 195 16" stroke="#2dd4bf" stroke-width="3" stroke-linecap="round"/>
+                      <path d="M5 48 C 35 42, 55 20, 85 28 C 115 36, 140 12, 195 16 L 195 60 L 5 60 Z" fill="rgba(45,212,191,0.15)"/>
+                    </svg>
+                  </div>
+                  <div class="lp-tab-gauge">
+                    <svg viewBox="0 0 100 100" class="lp-donut">
+                      <circle cx="50" cy="50" r="40" class="lp-donut-bg"></circle>
+                      <circle cx="50" cy="50" r="40" class="lp-donut-fill" id="pub-gauge-circle"></circle>
+                    </svg>
+                    <div class="lp-gauge-text">
+                      <strong id="pub-op-pct" class="mono">92%</strong>
+                      <span>Operasional</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="lp-platform-info">
+          <div class="lp-eyebrow dark"><span class="lp-line dark"></span> PLATFORM BNI PLANTOPS</div>
+          <h2>Inteligensi Operasional dari Lantai Produksi hingga Strategi</h2>
+          <p>Hubungkan perintah kerja (SPK), inventori bahan baku, standar formula BOM, surat menyurat ber-QR, dan armada pengiriman dalam satu platform terintegrasi.</p>
+          <div class="lp-mini-pillars">
+            <div class="lp-mini-pillar"><i data-lucide="activity"></i><span>Pemantauan Real-Time</span></div>
+            <div class="lp-mini-pillar"><i data-lucide="layers"></i><span>Kontrol Stok &amp; ROP</span></div>
+            <div class="lp-mini-pillar"><i data-lucide="bar-chart-3"></i><span>Kapasitas &amp; Laporan</span></div>
+            <div class="lp-mini-pillar"><i data-lucide="shield-check"></i><span>Keamanan &amp; Audit</span></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="lp-solusi" class="lp-section lp-teal">
+      <div class="lp-container lp-solusi-layout">
+        <div class="lp-solusi-img" style="background-image: url('https://images.unsplash.com/photo-1581092160607-ee22621dd758?auto=format&fit=crop&w=900&q=80');"></div>
+        <div class="lp-solusi-right">
+          <div class="lp-eyebrow"><span class="lp-line"></span> SOLUSI TERINTEGRASI</div>
+          <h2>Atasi Tantangan Inti Operasional Pabrik</h2>
+          <p class="lp-sub-light">Arsitektur modular berkecepatan tinggi dengan caching berlapis &amp; Instant UX.</p>
+          <div class="lp-cards-3">
+            <div class="lp-sol-card card-sand" onclick="scrollToLogin()"><i data-lucide="gauge"></i><h3>Performa &amp; Kapasitas</h3><p>Pantau SPK Lini A, B, C serta utilisasi kapasitas bulanan &amp; tahunan.</p><span class="lp-card-arrow"><i data-lucide="arrow-right"></i></span></div>
+            <div class="lp-sol-card card-mint" onclick="scrollToLogin()"><i data-lucide="sliders-horizontal"></i><h3>Optimasi Proses &amp; BOM</h3><p>Standarisasi resep multi-komponen, audit BOM, dan kalkulasi HPP.</p><span class="lp-card-arrow"><i data-lucide="arrow-right"></i></span></div>
+            <div class="lp-sol-card card-pale" onclick="scrollToLogin()"><i data-lucide="users"></i><h3>Tim, RBAC &amp; Surat QR</h3><p>Pemisahan wewenang 5 peran &amp; penerbitan surat resmi bertanda tangan PIN.</p><span class="lp-card-arrow"><i data-lucide="arrow-right"></i></span></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="lp-pilar" class="lp-section lp-sand">
+      <div class="lp-container lp-pilar-grid">
+        <div class="lp-pilar-intro">
+          <div class="lp-eyebrow dark"><span class="lp-line dark"></span> DIRANCANG UNTUK INDUSTRI</div>
+          <h2>Fokus pada Empat Pilar Operasional Pabrik</h2>
+          <p>Fondasi sistem yang tangguh untuk mengendalikan alur manufaktur harian hingga pelaporan manajemen.</p>
+          <button type="button" class="btn-amber" onclick="openWorkstationModal()">Akses Semua Modul <i data-lucide="arrow-right"></i></button>
+        </div>
+        <div class="lp-sector-cards">
+          <div class="lp-sector-card"><img src="https://images.unsplash.com/photo-1565043666747-69f6646db940?auto=format&fit=crop&w=600&q=80" alt="Lini Produksi"><div class="lp-sector-label"><i data-lucide="factory"></i> Produksi Lini A, B &amp; C</div></div>
+          <div class="lp-sector-card"><img src="https://images.unsplash.com/photo-1586528116311-ad8dd3c8310d?auto=format&fit=crop&w=600&q=80" alt="Gudang Bahan Baku"><div class="lp-sector-label"><i data-lucide="warehouse"></i> Bahan Baku &amp; ROP</div></div>
+          <div class="lp-sector-card"><img src="https://images.unsplash.com/photo-1532187863486-abf9dbad1b69?auto=format&fit=crop&w=600&q=80" alt="Lab QC dan BOM"><div class="lp-sector-label"><i data-lucide="flask-conical"></i> Lab QC &amp; Formula BOM</div></div>
+          <div class="lp-sector-card"><img src="https://images.unsplash.com/photo-1601584115197-04ecc0da31d7?auto=format&fit=crop&w=600&q=80" alt="Armada Surat Jalan"><div class="lp-sector-label"><i data-lucide="truck"></i> Armada &amp; Surat Jalan</div></div>
+        </div>
+      </div>
+    </section>
+
+    <section id="lp-alur" class="lp-section lp-mint-grad">
+      <div class="lp-container lp-alur-grid">
+        <div class="lp-engineer-img" style="background-image: url('https://images.unsplash.com/photo-1581092580497-e0d23cbdf1dc?auto=format&fit=crop&w=800&q=80');"></div>
+        <div class="lp-alur-right">
+          <div class="lp-eyebrow dark"><span class="lp-line dark"></span> CARA KERJA SISTEM</div>
+          <h2>Dari Data Produksi Menjadi Tindakan Terukur</h2>
+          <div class="lp-steps-row">
+            <div class="lp-step-node"><div class="lp-step-circle"><i data-lucide="database"></i></div><span>1. Input SPK &amp; Master</span></div>
+            <div class="lp-step-node"><div class="lp-step-circle"><i data-lucide="bar-chart-2"></i></div><span>2. Pantau Kapasitas</span></div>
+            <div class="lp-step-node"><div class="lp-step-circle"><i data-lucide="zap"></i></div><span>3. Verifikasi QC &amp; PR</span></div>
+            <div class="lp-step-node"><div class="lp-step-circle"><i data-lucide="refresh-cw"></i></div><span>4. Laporan &amp; Surat QR</span></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="lp-dampak" class="lp-section lp-sand lp-impact-sec">
+      <div class="lp-container lp-impact-grid">
+        <div class="lp-impact-left">
+          <div class="lp-eyebrow dark"><span class="lp-line dark"></span> DAMPAK OPERASIONAL</div>
+          <h2>Keuntungan Nyata bagi Operasional Pabrik</h2>
+          <p>Ubah data lantai produksi menjadi efisiensi biaya, ketepatan pengiriman, dan keandalan audit perusahaan.</p>
+        </div>
+        <div class="lp-impact-items">
+          <div class="lp-impact-item"><div class="lp-impact-icon"><i data-lucide="trending-up"></i></div><strong>Produktivitas Lebih Tinggi</strong><small>Evaluasi harian, mingguan, bulanan &amp; tahunan</small></div>
+          <div class="lp-impact-item"><div class="lp-impact-icon"><i data-lucide="coins"></i></div><strong>Biaya Terkendali</strong><small>Akurasi HPP BOM &amp; cegah stockout ROP</small></div>
+          <div class="lp-impact-item"><div class="lp-impact-icon"><i data-lucide="shield-alert"></i></div><strong>Operasi Aman &amp; Teraudit</strong><small>RBAC 5 peran, Audit Log &amp; Verifikasi QR</small></div>
+        </div>
+      </div>
+    </section>
+
+    <section id="lp-login-gate" class="lp-section lp-login-banner">
+      <div class="lp-container lp-login-banner-inner">
+        <div class="lp-login-copy">
+          <h2>Mulai Akses Sistem Operasi Pabrik</h2>
+          <p>Gerbang otorisasi resmi <strong>BNI CORE V4.8-OPS</strong>. Masuk menggunakan peran, stasiun kerja, dan NIK operator Anda.</p>
+        </div>
+        <form id="login-form" class="lp-login-pill-box" onsubmit="handleLogin(event, 'inline')">
+          <div class="lp-login-fields">
+            <select id="login-role" required aria-label="Peran Sistem">
+              <option value="Superadmin">Superadmin</option>
+              <option value="Admin">Admin (Terbatas)</option>
+              <option value="Operator Produksi">Operator Produksi</option>
+              <option value="Quality Control (QC)">Quality Control (QC)</option>
+              <option value="Logistik & Gudang">Logistik &amp; Gudang</option>
+            </select>
+            <select id="login-ws" aria-label="Stasiun Kerja">
+              <option value="WS-MAIN-01">WS-MAIN-01</option>
+              <option value="WS-LINI-A">WS-LINI-A</option>
+              <option value="WS-LINI-B">WS-LINI-B</option>
+              <option value="WS-LINI-C">WS-LINI-C</option>
+              <option value="WS-QC-LAB">WS-QC-LAB</option>
+              <option value="WS-GUDANG">WS-GUDANG</option>
+            </select>
+            <input type="text" id="login-nik" placeholder="NIK (cth: BNI-0001)" value="BNI-0001" required>
+            <div class="lp-pass-wrap">
+              <input type="password" id="login-pass" placeholder="Kata Sandi" required>
+              <button type="button" class="lp-eye-btn" onclick="togglePass('login-pass')" aria-label="Lihat Sandi"><i data-lucide="eye"></i></button>
+            </div>
+            <button type="submit" id="btn-login-submit" class="btn-amber">Masuk Sistem <i data-lucide="arrow-right"></i></button>
+          </div>
+          <div id="login-error" class="lp-login-error hidden"></div>
+        </form>
+      </div>
+    </section>
+
+    <footer class="lp-footer">
+      <div class="lp-container lp-footer-grid">
+        <div>
+          <div class="lp-brand"><span class="lp-brand-icon"><i data-lucide="box"></i></span><span class="lp-brand-text"><strong>BNI PlantOps</strong><small>#PLANT-BOGOR-01</small></span></div>
+          <p class="lp-footer-desc">Sistem operasi manufaktur &amp; logistik terpusat untuk PT. Bagus Nusantara Indah.</p>
+        </div>
+        <div><h4>Platform</h4><a href="#lp-platform">Ringkasan Sistem</a><a href="#lp-solusi">Kapasitas Produksi</a><a href="#lp-alur">Alur Kerja</a></div>
+        <div><h4>Modul Utama</h4><a href="#lp-login-gate">SPK &amp; Verifikasi QC</a><a href="#lp-login-gate">Bahan Baku &amp; PR</a><a href="#lp-login-gate">BOM Resep &amp; Surat Jalan</a></div>
+        <div><h4>Laporan &amp; Surat</h4><a href="#lp-login-gate">Harian–Tahunan</a><a href="#lp-login-gate">Cetak A4 BNI-AUD-BOM-F04</a><a href="#lp-login-gate">Doc Engine Ber-QR</a></div>
+        <div><button type="button" class="btn-amber" onclick="openWorkstationModal()">Masuk ke Aplikasi <i data-lucide="arrow-right"></i></button></div>
+      </div>
+      <div class="lp-container lp-footer-bottom">
+        <span>© 2026 PT. Bagus Nusantara Indah (#PLANT-BOGOR-01). Seluruh hak cipta dilindungi.</span>
+        <span>BNI CORE V4.8-OPS • v2.4 PRO</span>
+      </div>
+    </footer>
+  </div>
+
+  <!-- ==================== 2. WORKSPACE APLIKASI (POST-LOGIN) ==================== -->
+  <div id="app-view" class="app-shell hidden">
+    <div id="mobile-backdrop" class="mobile-backdrop hidden" onclick="toggleSidebar(false)"></div>
+
+    <aside id="app-sidebar" class="sidebar">
+      <div class="sidebar-brand">
+        <span class="lp-brand-icon"><i data-lucide="box"></i></span>
+        <div><strong>BNI PlantOps</strong><small>#PLANT-BOGOR-01</small></div>
+      </div>
+      <div class="sidebar-user-card">
+        <div class="user-avatar" id="sb-avatar">SA</div>
+        <div class="user-meta"><strong id="sb-nama">Superadmin</strong><span id="sb-role" class="role-pill">Superadmin</span></div>
+      </div>
+
+      <nav class="sidebar-nav">
+        <div class="nav-group-label">Operasional Utama</div>
+        <button class="nav-item active" data-tab="dashboard" onclick="switchTab('dashboard')"><i data-lucide="layout-dashboard"></i> Dashboard &amp; Kapasitas</button>
+        <button class="nav-item" data-tab="spk" onclick="switchTab('spk')"><i data-lucide="clipboard-list"></i> Perintah Produksi (SPK)</button>
+        <button class="nav-item" data-tab="surat-jalan" onclick="switchTab('surat-jalan')"><i data-lucide="truck"></i> Surat Jalan</button>
+
+        <div class="nav-group-label">Inventori &amp; Formula</div>
+        <button class="nav-item" data-tab="bahan-baku" onclick="switchTab('bahan-baku')"><i data-lucide="package"></i> Bahan Baku &amp; ROP</button>
+        <button class="nav-item" data-tab="pr" onclick="switchTab('pr')"><i data-lucide="shopping-cart"></i> Purchase Request (PR)</button>
+        <button class="nav-item" data-tab="produk" onclick="switchTab('produk')"><i data-lucide="boxes"></i> Master Produk</button>
+        <button class="nav-item" data-tab="bom" onclick="switchTab('bom')"><i data-lucide="flask-conical"></i> BOM Resep &amp; HPP</button>
+
+        <div class="nav-group-label">Laporan &amp; Surat Menyurat</div>
+        <button class="nav-item" data-tab="laporan" onclick="switchTab('laporan')"><i data-lucide="file-bar-chart"></i> Laporan Harian–Tahunan</button>
+        <button class="nav-item" data-tab="cetak-a4" onclick="switchTab('cetak-a4')"><i data-lucide="printer"></i> Cetak Resmi A4</button>
+        <button class="nav-item" data-tab="surat-resmi" onclick="switchTab('surat-resmi')"><i data-lucide="file-signature"></i> Surat Menyurat (Doc Engine)</button>
+
+        <div class="nav-group-label">Tata Kelola &amp; Sistem</div>
+        <button class="nav-item" data-tab="pengguna" onclick="switchTab('pengguna')" id="nav-pengguna"><i data-lucide="users"></i> Pengguna &amp; Audit Log</button>
+        <button class="nav-item superadmin-only hidden" data-tab="pengaturan" onclick="switchTab('pengaturan')"><i data-lucide="settings"></i> Pengaturan, Rahasia &amp; Migrasi</button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <button type="button" class="btn-logout" onclick="handleLogout()"><i data-lucide="log-out"></i> Keluar Sesi</button>
+      </div>
+    </aside>
+
+    <div class="app-main">
+      <header class="app-header">
+        <div class="header-left">
+          <button type="button" class="icon-btn mobile-only" onclick="toggleSidebar(true)" aria-label="Buka Menu"><i data-lucide="menu"></i></button>
+          <div class="breadcrumb"><span class="bc-plant">#PLANT-BOGOR-01</span><span>/</span><strong id="header-title">Dashboard &amp; Kapasitas</strong></div>
+        </div>
+        <div class="header-right">
+          <span class="sync-badge"><span class="dot-live"></span> Instant UX</span>
+          <span id="live-clock" class="clock-chip mono">--:--:-- WIB</span>
+          <button type="button" class="icon-btn" onclick="toggleTheme()" aria-label="Ganti Tema"><i data-lucide="sun-moon"></i></button>
+        </div>
+      </header>
+
+      <main class="app-content">
+        <!-- TAB: DASHBOARD & KAPASITAS -->
+        <section id="tab-dashboard" class="tab-panel active">
+          <div class="filter-bar card">
+            <div class="filter-group">
+              <label>Tahun <select id="dash-tahun" onchange="renderDashboard()"><option value="2026">2026</option><option value="2025">2025</option><option value="ALL">Semua</option></select></label>
+              <label>Bulan <select id="dash-bulan" onchange="renderDashboard()"></select></label>
+              <label>Lini <select id="dash-lini" onchange="renderDashboard()"><option value="ALL">Semua Lini</option><option value="A">Lini A</option><option value="B">Lini B</option><option value="C">Lini C</option></select></label>
+            </div>
+            <button type="button" class="btn-outline" onclick="refreshData(true)"><i data-lucide="refresh-cw"></i> Sinkronkan</button>
+          </div>
+
+          <div class="kpi-grid">
+            <div class="kpi-card"><span>Master Produk</span><strong id="kpi-produk" class="mono">0</strong><small>SKU Terdaftar</small></div>
+            <div class="kpi-card"><span>Bahan Baku Aman</span><strong id="kpi-bahan" class="mono">0</strong><small>Status Stok Normal</small></div>
+            <div class="kpi-card accent-amber"><span>Order Berjalan</span><strong id="kpi-proses" class="mono">0</strong><small>Antrean / Proses / QC</small></div>
+            <div class="kpi-card accent-teal"><span>Produksi Selesai</span><strong id="kpi-selesai" class="mono">0</strong><small>Total Lolos QC</small></div>
+            <div class="kpi-card accent-red"><span>Stok Kritis (ROP)</span><strong id="kpi-kritis" class="mono">0</strong><small>Perlu Purchase Request</small></div>
+          </div>
+
+          <div class="card">
+            <div class="card-head">
+              <div><h3>Utilisasi Kapasitas Produksi (Bulanan &amp; Tahunan)</h3><p class="muted">Realisasi output selesai terhadap target kapasitas per lini.</p></div>
+              <button type="button" class="btn-amber btn-sm superadmin-only hidden" onclick="openKapasitasModal()"><i data-lucide="sliders"></i> Atur Target Kapasitas</button>
+            </div>
+            <div id="kapasitas-grid" class="kapasitas-grid"></div>
+          </div>
+
+          <div class="grid-2-col">
+            <div class="card"><div class="card-head"><h3>Tren Output Produksi (Selesai vs Proses)</h3></div><div class="chart-wrap"><canvas id="chart-tren"></canvas></div></div>
+            <div class="card"><div class="card-head"><h3>Peringatan Stok Kritis &amp; Menipis (ROP)</h3></div><div id="rop-alerts-list" class="alert-list"></div></div>
+          </div>
+
+          <div class="card">
+            <div class="card-head"><h3>5 Perintah Produksi (SPK) Terkini</h3></div>
+            <div class="table-wrap"><table class="data-table"><thead><tr><th>Kode SPK</th><th>Produk</th><th>Lini</th><th>Qty Target</th><th>Status</th><th>Tanggal</th></tr></thead><tbody id="dash-spk-tbody"></tbody></table></div>
+          </div>
+        </section>
+
+        <!-- TAB: SPK -->
+        <section id="tab-spk" class="tab-panel">
+          <div class="card">
+            <div class="card-head"><h3>Buat Perintah Produksi (SPK) Baru</h3></div>
+            <form class="form-grid" onsubmit="submitCreateSPK(event)">
+              <input type="text" id="spk-pelanggan" placeholder="Nama Pelanggan" required>
+              <select id="spk-sku" required></select>
+              <input type="number" id="spk-qty" placeholder="Qty Target" min="1" required>
+              <select id="spk-lini"><option value="A">Lini A</option><option value="B">Lini B</option><option value="C">Lini C</option></select>
+              <input type="text" id="spk-batch" placeholder="No. Batch (cth: B-2412A)" required>
+              <input type="date" id="spk-tanggal" required>
+              <button type="submit" class="btn-amber">Terbitkan SPK</button>
+            </form>
+          </div>
+          <div class="card">
+            <div class="card-head">
+              <h3>Daftar Perintah Produksi (SPK)</h3>
+              <select id="filter-spk-status" onchange="renderSPKTable()"><option value="ALL">Semua Status</option><option value="Antrean">Antrean</option><option value="Proses">Proses</option><option value="Menunggu QC">Menunggu QC</option><option value="Selesai QC">Selesai QC</option><option value="Rework">Rework</option></select>
+            </div>
+            <div class="table-wrap"><table class="data-table"><thead><tr><th>Kode SPK</th><th>Pelanggan</th><th>Produk</th><th>Target</th><th>Lini</th><th>Status</th><th>Catatan QC</th><th>Aksi</th></tr></thead><tbody id="spk-tbody"></tbody></table></div>
+          </div>
+        </section>
+
+        <!-- TAB: BAHAN BAKU -->
+        <section id="tab-bahan-baku" class="tab-panel">
+          <div class="card">
+            <div class="card-head"><h3>Tambah Material Bahan Baku</h3></div>
+            <form class="form-grid" onsubmit="submitCreateBahan(event)">
+              <input type="text" id="mat-kode" placeholder="Kode (cth: RM-POL-05)" required>
+              <input type="text" id="mat-nama" placeholder="Nama Material" required>
+              <input type="text" id="mat-kat" placeholder="Kategori" required>
+              <input type="text" id="mat-rak" placeholder="Lokasi Rak" required>
+              <input type="number" id="mat-stok" placeholder="Stok Awal" min="0" required>
+              <input type="number" id="mat-rop" placeholder="Stok Min ROP" min="0" required>
+              <input type="text" id="mat-satuan" value="Kg" required>
+              <input type="text" id="mat-supplier" placeholder="Supplier" required>
+              <button type="submit" class="btn-amber">Simpan Material</button>
+            </form>
+          </div>
+          <div class="card">
+            <div class="card-head"><h3>Inventori Bahan Baku &amp; Kontrol ROP</h3></div>
+            <div class="table-wrap"><table class="data-table"><thead><tr><th>Kode</th><th>Material</th><th>Rak</th><th>Stok</th><th>Min ROP</th><th>Status</th><th>Supplier</th><th>Aksi</th></tr></thead><tbody id="bahan-tbody"></tbody></table></div>
+          </div>
+        </section>
+
+        <!-- TAB: PURCHASE REQUEST -->
+        <section id="tab-pr" class="tab-panel">
+          <div class="card">
+            <div class="card-head"><h3>Daftar Purchase Request (PR / Order PO)</h3></div>
+            <div class="table-wrap"><table class="data-table"><thead><tr><th>Kode PR</th><th>Material</th><th>Qty Ajuan</th><th>Supplier</th><th>Pemohon</th><th>Status</th><th>Tanggal</th><th>Aksi</th></tr></thead><tbody id="pr-tbody"></tbody></table></div>
+          </div>
+        </section>
+
+        <!-- TAB: MASTER PRODUK -->
+        <section id="tab-produk" class="tab-panel">
+          <div class="card">
+            <div class="card-head"><h3>Tambah Master Produk Jadi (SKU)</h3></div>
+            <form class="form-grid" onsubmit="submitCreateProduk(event)">
+              <input type="text" id="prod-sku" placeholder="SKU (cth: BNI-PP-02)" required>
+              <input type="text" id="prod-nama" placeholder="Nama Produk" required>
+              <input type="text" id="prod-kat" placeholder="Kategori" required>
+              <input type="text" id="prod-sat" value="Kg" required>
+              <input type="number" id="prod-netto" value="25" min="1" required>
+              <input type="number" id="prod-hpp" placeholder="Estimasi HPP (Rp)" min="0" required>
+              <button type="submit" class="btn-amber">Tambah SKU</button>
+            </form>
+          </div>
+          <div class="card">
+            <div class="card-head"><h3>Katalog Master Produk</h3></div>
+            <div class="table-wrap"><table class="data-table"><thead><tr><th>SKU</th><th>Nama Produk</th><th>Kategori</th><th>Satuan</th><th>Netto (Kg)</th><th>HPP (Rp)</th><th>Status</th></tr></thead><tbody id="produk-tbody"></tbody></table></div>
+          </div>
+        </section>
+
+        <!-- TAB: BOM RESEP -->
+        <section id="tab-bom" class="tab-panel">
+          <div class="card">
+            <div class="card-head"><h3>BOM Builder &amp; Simulator Kebutuhan Bahan</h3></div>
+            <form onsubmit="submitSaveBom(event)">
+              <div class="form-grid">
+                <select id="bom-sku" required></select>
+                <input type="number" id="bom-basis" value="100" min="1" required>
+                <select id="bom-status"><option value="Draft">Draft (Admin/Superadmin)</option><option value="Released" class="superadmin-only-opt">Released (Superadmin)</option></select>
+                <input type="text" id="bom-catatan" placeholder="Catatan Prosedur Produksi">
+              </div>
+              <div id="bom-rows-container" class="bom-rows"></div>
+              <div class="bom-actions">
+                <button type="button" class="btn-outline" onclick="addBomRow()">+ Tambah Baris Bahan</button>
+                <button type="submit" class="btn-amber">Simpan Formula BOM</button>
+              </div>
+            </form>
+          </div>
+          <div class="card">
+            <div class="card-head"><h3>Daftar Formula BOM Resep</h3></div>
+            <div class="table-wrap"><table class="data-table"><thead><tr><th>Kode BOM</th><th>Produk</th><th>Basis</th><th>Total Komponen</th><th>Est. HPP</th><th>Status</th></tr></thead><tbody id="bom-tbody"></tbody></table></div>
+          </div>
+        </section>
+
+        <!-- TAB: SURAT JALAN -->
+        <section id="tab-surat-jalan" class="tab-panel">
+          <div class="card">
+            <div class="card-head"><h3>Terbitkan Surat Jalan Armada</h3></div>
+            <form class="form-grid" onsubmit="submitCreateSJ(event)">
+              <select id="sj-spk" required></select>
+              <input type="text" id="sj-tujuan" placeholder="Alamat Tujuan" required>
+              <input type="number" id="sj-qty" placeholder="Qty Kirim" min="1" required>
+              <input type="text" id="sj-ekspedisi" placeholder="Ekspedisi / Armada" required>
+              <input type="text" id="sj-nopol" placeholder="No. Polisi" required>
+              <input type="date" id="sj-tgl" required>
+              <button type="submit" class="btn-amber">Terbitkan Surat Jalan</button>
+            </form>
+          </div>
+          <div class="card">
+            <div class="card-head"><h3>Arsip Pengiriman Surat Jalan</h3></div>
+            <div class="table-wrap"><table class="data-table"><thead><tr><th>No. SJ</th><th>Kode SPK</th><th>Pelanggan</th><th>Tujuan</th><th>Qty Kirim</th><th>Armada</th><th>Tanggal</th><th>Status</th></tr></thead><tbody id="sj-tbody"></tbody></table></div>
+          </div>
+        </section>
+
+        <!-- TAB: LAPORAN HARIAN - TAHUNAN -->
+        <section id="tab-laporan" class="tab-panel">
+          <div class="card">
+            <div class="card-head">
+              <h3>Laporan Produksi Multi-Periode</h3>
+              <div class="report-tabs">
+                <button type="button" class="rep-btn active" onclick="loadReport('harian', this)">Harian</button>
+                <button type="button" class="rep-btn" onclick="loadReport('mingguan', this)">Mingguan</button>
+                <button type="button" class="rep-btn" onclick="loadReport('bulanan', this)">Bulanan</button>
+                <button type="button" class="rep-btn" onclick="loadReport('tahunan', this)">Tahunan (YTD)</button>
+              </div>
+            </div>
+            <div class="filter-bar-inline">
+              <label>Tanggal Acuan <input type="date" id="rep-tanggal" onchange="reloadCurrentReport()"></label>
+              <label>Lini <select id="rep-lini" onchange="reloadCurrentReport()"><option value="ALL">Semua Lini</option><option value="A">Lini A</option><option value="B">Lini B</option><option value="C">Lini C</option></select></label>
+              <button type="button" class="btn-outline" onclick="exportReportCSV()"><i data-lucide="download"></i> Ekspor .CSV</button>
+              <button type="button" class="btn-amber" onclick="switchTab('cetak-a4')"><i data-lucide="printer"></i> Pratinjau Cetak A4</button>
+            </div>
+            <div class="kpi-grid compact" id="report-summary-cards"></div>
+            <div class="table-wrap"><table class="data-table"><thead><tr><th>Kode SPK</th><th>Pelanggan</th><th>Produk</th><th>Lini</th><th>Qty Target</th><th>Status</th><th>Tanggal</th></tr></thead><tbody id="report-tbody"></tbody></table></div>
+          </div>
+        </section>
+
+        <!-- TAB: CETAK RESMI A4 -->
+        <section id="tab-cetak-a4" class="tab-panel">
+          <div class="card no-print">
+            <div class="card-head">
+              <h3>Workspace Cetak Audit Resmi A4 (FORM: BNI-AUD-BOM-F04)</h3>
+              <div class="print-controls">
+                <label>Zoom <input type="range" min="60" max="140" value="100" oninput="document.getElementById('a4-sheet').style.transform='scale('+(this.value/100)+')'"></label>
+                <label><input type="checkbox" id="toggle-wm" checked onchange="document.getElementById('a4-watermark').classList.toggle('hidden', !this.checked)"> Watermark</label>
+                <button type="button" class="btn-amber" onclick="window.print()"><i data-lucide="printer"></i> Cetak / Simpan PDF</button>
+              </div>
+            </div>
+          </div>
+          <div class="a4-preview-stage">
+            <div id="a4-sheet" class="a4-paper">
+              <div id="a4-watermark" class="a4-watermark">DOKUMEN TERKENDALI • PT. BAGUS NUSANTARA INDAH</div>
+              <div class="a4-kop"><div><h2>PT. BAGUS NUSANTARA INDAH</h2><p>Plant Bogor (#PLANT-BOGOR-01) — Divisi Manufaktur &amp; Logistik</p></div><div class="a4-form-code mono">FORM: BNI-AUD-BOM-F04</div></div>
+              <hr><h3 class="a4-title">LEMBAR AUDIT PRODUKSI &amp; KEBUTUHAN BOM</h3>
+              <div id="a4-dynamic-body"></div>
+              <div class="a4-signatures">
+                <div><p>Dibuat Oleh,</p><div class="sig-space"></div><strong>Admin / PPIC</strong></div>
+                <div><p>Diverifikasi Oleh,</p><div class="sig-space"></div><strong>Quality Control (QC)</strong></div>
+                <div><p>Disetujui Oleh,</p><div class="sig-space"></div><strong>Plant Manager / Superadmin</strong></div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- TAB: SURAT MENYURAT (GAS DOC ENGINE) -->
+        <section id="tab-surat-resmi" class="tab-panel">
+          <div class="grid-2-col">
+            <div class="card">
+              <div class="card-head"><h3>Buat Surat Resmi dari Template</h3></div>
+              <form onsubmit="submitCreateDoc(event)">
+                <div class="form-grid" style="margin-bottom:10px;">
+                  <select id="de-tpl-select" onchange="renderDocDynamicFields()"></select>
+                </div>
+                <div id="de-dynamic-fields" class="form-grid" style="margin-bottom:12px;"></div>
+                <button type="submit" class="btn-amber">Buat Draf &amp; Ajukan TTD</button>
+              </form>
+            </div>
+            <div class="card">
+              <div class="card-head"><h3>Verifikasi Keaslian Dokumen (QR / Kode)</h3></div>
+              <form class="form-grid" onsubmit="submitVerifyDoc(event)">
+                <input type="text" id="de-verify-code" placeholder="Masukkan Kode Verifikasi (cth: BNI89X...)" required>
+                <button type="submit" class="btn-outline">Cek Keaslian</button>
+              </form>
+              <div id="de-verify-result" class="muted" style="margin-top:10px;"></div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-head"><h3>Daftar Dokumen Surat Menyurat (DE_Dokumen)</h3></div>
+            <div class="table-wrap"><table class="data-table"><thead><tr><th>ID</th><th>Nomor Resmi</th><th>Status</th><th>Kode Verifikasi QR</th><th>Tanggal Terbit</th><th>Aksi</th></tr></thead><tbody id="de-doc-tbody"></tbody></table></div>
+          </div>
+
+          <div class="card superadmin-only hidden">
+            <div class="card-head"><h3>Kelola Template &amp; Pejabat Penanda Tangan (Superadmin)</h3></div>
+            <form class="form-grid" onsubmit="submitAddPejabat(event)" style="margin-bottom:12px;">
+              <input type="text" id="pjb-nama" placeholder="Nama Pejabat" required>
+              <input type="text" id="pjb-jabatan" placeholder="Jabatan" required>
+              <input type="text" id="pjb-nip" placeholder="NIP" required>
+              <input type="text" id="pjb-email" placeholder="Email Google" required>
+              <input type="password" id="pjb-pin" placeholder="PIN 6 Digit" pattern="\d{6}" maxlength="6" required>
+              <button type="submit" class="btn-amber">Tambah Pejabat</button>
+            </form>
+            <form class="form-grid" onsubmit="submitScanAndSaveTpl(event)">
+              <input type="text" id="tpl-kode" placeholder="Kode Template (cth: SK-PROD)" required>
+              <input type="text" id="tpl-nama" placeholder="Nama Template" required>
+              <select id="tpl-engine"><option value="docs">Google Docs</option><option value="sheets">Google Sheets</option></select>
+              <input type="text" id="tpl-fileid" placeholder="Google File ID Template" required>
+              <button type="submit" class="btn-outline">Pindai {{...}} &amp; Simpan Template</button>
+            </form>
+          </div>
+        </section>
+
+        <!-- TAB: PENGGUNA & AUDIT LOG -->
+        <section id="tab-pengguna" class="tab-panel">
+          <div class="card superadmin-only hidden">
+            <div class="card-head"><h3>Manajemen Akun Pengguna</h3><button type="button" class="btn-danger btn-sm" onclick="confirmResetDB()">Reset Database Bersih</button></div>
+            <form class="form-grid" onsubmit="submitSaveUser(event)">
+              <input type="text" id="usr-nik" placeholder="NIK (cth: BNI-0102)" required>
+              <input type="text" id="usr-nama" placeholder="Nama Lengkap" required>
+              <select id="usr-role"><option value="Admin">Admin (Terbatas)</option><option value="Operator Produksi">Operator Produksi</option><option value="Quality Control (QC)">Quality Control (QC)</option><option value="Logistik & Gudang">Logistik &amp; Gudang</option><option value="Superadmin">Superadmin</option></select>
+              <input type="password" id="usr-pass" placeholder="Sandi (Min. 6 karakter)" minlength="6" required>
+              <input type="text" id="usr-shift" value="Shift 1">
+              <button type="submit" class="btn-amber">Simpan Akun</button>
+            </form>
+          </div>
+          <div class="card">
+            <div class="card-head"><h3>Daftar Pengguna Sistem</h3></div>
+            <div class="table-wrap"><table class="data-table"><thead><tr><th>ID</th><th>NIK</th><th>Nama</th><th>Peran</th><th>Shift</th><th>Status</th><th>Proteksi</th></tr></thead><tbody id="user-tbody"></tbody></table></div>
+          </div>
+          <div class="card">
+            <div class="card-head"><h3>Audit Log Sistem (Maks. 200 Entri Terbaru)</h3></div>
+            <div class="table-wrap"><table class="data-table"><thead><tr><th>Timestamp (WIB)</th><th>Aktor</th><th>Aksi</th><th>Detail</th><th>Status</th></tr></thead><tbody id="audit-tbody"></tbody></table></div>
+          </div>
+        </section>
+
+        <!-- TAB: PENGATURAN, RAHASIA SCRIPT PROPERTIES & MIGRASI (SUPERADMIN) -->
+        <section id="tab-pengaturan" class="tab-panel">
+          <div class="card">
+            <div class="card-head"><h3>Rahasia Aplikasi (Script Properties — Tersamar)</h3></div>
+            <form class="form-grid" onsubmit="submitSaveSecrets(event)">
+              <input type="password" id="sec-fonnte" placeholder="FONNTE_TOKEN (Kosong = tetap)">
+              <input type="text" id="sec-sender" placeholder="WHATSAPP_SENDER">
+              <input type="password" id="sec-webhook" placeholder="WEBHOOK_SECRET">
+              <input type="text" id="sec-docurl" placeholder="DOC_CENTER_URL">
+              <button type="submit" class="btn-amber">Simpan ke Script Properties</button>
+            </form>
+            <div id="secrets-status-box" class="muted" style="margin-top:10px;"></div>
+          </div>
+
+          <div class="card">
+            <div class="card-head"><h3>Migrasi &amp; Sinkronisasi Delta Antar-Spreadsheet</h3></div>
+            <div class="form-grid">
+              <input type="text" id="mig-source-id" placeholder="ID / URL Spreadsheet Sumber Lama">
+              <button type="button" class="btn-outline" onclick="runMigrasi(true)">1. Dry-Run (Pindai)</button>
+              <button type="button" class="btn-amber" onclick="runMigrasi(false)">2. Eksekusi Upsert Batch</button>
+            </div>
+            <div id="migrasi-result" class="muted" style="margin-top:12px;"></div>
+          </div>
+        </section>
+
+      </main>
+    </div>
+  </div>
+
+  <!-- MODAL UNIVERSAL (Workstation Login, QC, Audit BOM, Kapasitas, TTD PIN) -->
+  <div id="app-modal" class="modal-backdrop hidden">
+    <div class="modal-box">
+      <div class="modal-head">
+        <h3 id="modal-title">Modal</h3>
+        <button type="button" class="icon-btn" onclick="closeModal()" aria-label="Tutup"><i data-lucide="x"></i></button>
+      </div>
+      <div id="modal-body"></div>
+    </div>
+  </div>
+
+  <div id="toast-container" class="toast-container"></div>
+
+  <script src="js/config.js"></script>
+  <script src="js/api.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>

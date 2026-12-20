@@ -1,0 +1,318 @@
+/**
+ * api.js — Pure REST API Client (fetch) + SWR Cache + In-Flight Deduplication + Optimistic Demo Fallback
+ * Mengikuti gas-pro-api, gas-instant-ux, dan gas-scale-turbo2
+ */
+(function() {
+  var _inFlight = {};
+  var _swrCache = {};
+  var SWR_TTL_MS = 30000;
+
+  function isDemoMode() {
+    var url = (window.APP_CONFIG && window.APP_CONFIG.GAS_URL) ? window.APP_CONFIG.GAS_URL.trim() : '';
+    return !url || url.indexOf('https://script.google.com/') !== 0;
+  }
+
+  function callApi(action, data, token, opts) {
+    opts = opts || {};
+    var cacheKey = action + ':' + JSON.stringify(data || {});
+
+    // In-flight deduplication untuk request identik
+    if (opts.dedupe && _inFlight[cacheKey]) {
+      return _inFlight[cacheKey];
+    }
+
+    // SWR hit jika masih segar
+    if (opts.swr && _swrCache[cacheKey] && (Date.now() - _swrCache[cacheKey].ts < SWR_TTL_MS)) {
+      return Promise.resolve(_swrCache[cacheKey].res);
+    }
+
+    var promise;
+    if (isDemoMode()) {
+      promise = demoDispatch(action, data, token);
+    } else {
+      promise = fetch(window.APP_CONFIG.GAS_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify({ action: action, token: token || '', data: data || {} })
+      })
+      .then(function(r) {
+        if (!r.ok) throw new Error('HTTP ' + r.status);
+        return r.json();
+      })
+      .then(function(json) {
+        if (!json.success) throw new Error(json.message || 'Permintaan gagal');
+        return json;
+      });
+    }
+
+    if (opts.dedupe) {
+      _inFlight[cacheKey] = promise;
+      promise.finally(function() { delete _inFlight[cacheKey]; });
+    }
+    if (opts.swr) {
+      promise.then(function(res) { _swrCache[cacheKey] = { ts: Date.now(), res: res }; });
+    }
+    return promise;
+  }
+
+  function clearSwr() {
+    _swrCache = {};
+  }
+
+  /* ================= LOCAL DEMO FALLBACK (SAAT GAS_URL BELUM DIISI) ================= */
+  var DEMO_KEY = 'bni_plantops_demo_db_v24';
+
+  function getDemoDB() {
+    var raw = localStorage.getItem(DEMO_KEY);
+    if (raw) return JSON.parse(raw);
+    var today = new Date().toISOString().slice(0, 10);
+    var ym = today.slice(0, 7).replace('-', '');
+    var y = Number(today.slice(0, 4));
+    var m = Number(today.slice(5, 7));
+    var db = {
+      spk: [
+        { ID_SPK: 'SPK-101', Kode_SPK: 'SPK-' + ym + '-001', Pelanggan: 'PT Astra Komponen', SKU: 'BNI-PP-01', Nama_Produk: 'Resin Komposit Grade A', Qty_Target: 18000, Satuan: 'Kg', Lini: 'A', Batch: 'B-2412A', Status: 'Selesai QC', Catatan_QC: 'Lolos uji tarik', Tanggal: today },
+        { ID_SPK: 'SPK-102', Kode_SPK: 'SPK-' + ym + '-002', Pelanggan: 'PT Indopack Makmur', SKU: 'BNI-HD-02', Nama_Produk: 'Pellet HDPE High-Density', Qty_Target: 14500, Satuan: 'Kg', Lini: 'B', Batch: 'B-2412B', Status: 'Selesai QC', Catatan_QC: 'Sesuai standar', Tanggal: today },
+        { ID_SPK: 'SPK-103', Kode_SPK: 'SPK-' + ym + '-003', Pelanggan: 'PT Sinar Plastik', SKU: 'BNI-PP-01', Nama_Produk: 'Resin Komposit Grade A', Qty_Target: 12000, Satuan: 'Kg', Lini: 'A', Batch: 'B-2412C', Status: 'Proses', Catatan_QC: '', Tanggal: today },
+        { ID_SPK: 'SPK-104', Kode_SPK: 'SPK-' + ym + '-004', Pelanggan: 'CV Poly Jaya', SKU: 'BNI-AD-03', Nama_Produk: 'Additive Stabilizer UV-90', Qty_Target: 6500, Satuan: 'Kg', Lini: 'C', Batch: 'B-2412D', Status: 'Menunggu QC', Catatan_QC: '', Tanggal: today }
+      ],
+      kapasitas: [
+        { ID_Kapasitas: 'KAP-' + y + '-B-A', Tahun: y, Bulan_Index: m, Lini: 'A', Kapasitas_Target: 45000, Satuan: 'Kg', Jam_Operasi_Efektif: 480 },
+        { ID_Kapasitas: 'KAP-' + y + '-B-B', Tahun: y, Bulan_Index: m, Lini: 'B', Kapasitas_Target: 38000, Satuan: 'Kg', Jam_Operasi_Efektif: 460 },
+        { ID_Kapasitas: 'KAP-' + y + '-B-C', Tahun: y, Bulan_Index: m, Lini: 'C', Kapasitas_Target: 32000, Satuan: 'Kg', Jam_Operasi_Efektif: 440 },
+        { ID_Kapasitas: 'KAP-' + y + '-T-A', Tahun: y, Bulan_Index: 0, Lini: 'A', Kapasitas_Target: 540000, Satuan: 'Kg', Jam_Operasi_Efektif: 5760 },
+        { ID_Kapasitas: 'KAP-' + y + '-T-B', Tahun: y, Bulan_Index: 0, Lini: 'B', Kapasitas_Target: 456000, Satuan: 'Kg', Jam_Operasi_Efektif: 5520 },
+        { ID_Kapasitas: 'KAP-' + y + '-T-C', Tahun: y, Bulan_Index: 0, Lini: 'C', Kapasitas_Target: 384000, Satuan: 'Kg', Jam_Operasi_Efektif: 5280 }
+      ],
+      bahanBaku: [
+        { ID_Material: 'MAT-001', Kode_Material: 'RM-POL-01', Nama_Material: 'Monomer Base M-100', Kategori: 'Bahan Utama', Lokasi_Rak: 'RAK-A1', Stok_Saat_Ini: 4200, Stok_Min_ROP: 1500, Satuan: 'Kg', Supplier: 'PT Petrokimia Nusantara', Status_ROP: 'Aman' },
+        { ID_Material: 'MAT-002', Kode_Material: 'RM-CAT-02', Nama_Material: 'Katalis Reaksi K-40', Kategori: 'Aditif', Lokasi_Rak: 'RAK-B2', Stok_Saat_Ini: 180, Stok_Min_ROP: 250, Satuan: 'Kg', Supplier: 'CV Kimia Mandiri', Status_ROP: 'Menipis' },
+        { ID_Material: 'MAT-003', Kode_Material: 'RM-STB-03', Nama_Material: 'Thermal Stabilizer S-9', Kategori: 'Aditif', Lokasi_Rak: 'RAK-B4', Stok_Saat_Ini: 65, Stok_Min_ROP: 200, Satuan: 'Kg', Supplier: 'PT Chemika Jaya', Status_ROP: 'Kritis' },
+        { ID_Material: 'MAT-004', Kode_Material: 'RM-PKG-04', Nama_Material: 'Karung Kraft Laminasi 25Kg', Kategori: 'Kemasan', Lokasi_Rak: 'RAK-C1', Stok_Saat_Ini: 1850, Stok_Min_ROP: 500, Satuan: 'Pcs', Supplier: 'PT Kemas Prima', Status_ROP: 'Aman' }
+      ],
+      purchaseRequests: [
+        { ID_PR: 'PR-101', Kode_PR: 'PR-' + ym + '-001', Kode_Material: 'RM-STB-03', Nama_Material: 'Thermal Stabilizer S-9', Qty_Ajuan: 500, Satuan: 'Kg', Supplier: 'PT Chemika Jaya', Pemohon: 'Rina Kusuma', Status_PR: 'Diajukan', Tanggal_Ajuan: today }
+      ],
+      masterProduk: [
+        { SKU: 'BNI-PP-01', Nama_Produk: 'Resin Komposit Grade A', Kategori: 'Polimer Industri', Satuan: 'Kg', Berat_Netto_Kg: 25, Harga_HPP: 18500, Status: 'Aktif' },
+        { SKU: 'BNI-HD-02', Nama_Produk: 'Pellet HDPE High-Density', Kategori: 'Polimer Industri', Satuan: 'Kg', Berat_Netto_Kg: 25, Harga_HPP: 16200, Status: 'Aktif' },
+        { SKU: 'BNI-AD-03', Nama_Produk: 'Additive Stabilizer UV-90', Kategori: 'Aditif Kimia', Satuan: 'Kg', Berat_Netto_Kg: 20, Harga_HPP: 42000, Status: 'Aktif' }
+      ],
+      bomResep: [
+        {
+          Kode_BOM: 'BOM-BNI-PP-01-V1', SKU: 'BNI-PP-01', Nama_Produk: 'Resin Komposit Grade A', Satuan_Output: 'Kg', Basis_Output: 100,
+          Komponen_JSON: JSON.stringify([
+            { kode_material: 'RM-POL-01', qty: 85, harga_satuan: 14000 },
+            { kode_material: 'RM-CAT-02', qty: 10, harga_satuan: 28000 },
+            { kode_material: 'RM-STB-03', qty: 5, harga_satuan: 35000 }
+          ]),
+          Total_Qty_Komponen: 100, Total_HPP: 16450, Status: 'Released', Catatan_Prosedur: 'Mixing 145C 45 menit.'
+        }
+      ],
+      suratJalan: [
+        { No_SJ: 'SJ-' + ym + '-001', Kode_SPK: 'SPK-' + ym + '-001', Pelanggan: 'PT Astra Komponen', Tujuan: 'Kawasan Industri Cikarang', Qty_Kirim: 10000, Satuan: 'Kg', Ekspedisi: 'Armada BNI-01', No_Polisi: 'B 9281 KXA', Tanggal_Kirim: today, Status_Kirim: 'Terbit/Dikirim' }
+      ],
+      pengguna: [
+        { ID_Pengguna: 'USR-001', NIK_Operator: 'BNI-0001', Nama_Lengkap: 'Superadmin Utama', Role: 'Superadmin', Shift: 'Non-Shift', Status: 'Aktif', Is_Protected: true },
+        { ID_Pengguna: 'USR-002', NIK_Operator: 'BNI-0002', Nama_Lengkap: 'Rina Kusuma', Role: 'Admin', Shift: 'Shift 1', Status: 'Aktif', Is_Protected: false },
+        { ID_Pengguna: 'USR-003', NIK_Operator: 'BNI-0101', Nama_Lengkap: 'Budi Santoso', Role: 'Operator Produksi', Shift: 'Shift 1', Status: 'Aktif', Is_Protected: false },
+        { ID_Pengguna: 'USR-004', NIK_Operator: 'BNI-0201', Nama_Lengkap: 'Siti Rahma', Role: 'Quality Control (QC)', Shift: 'Shift 1', Status: 'Aktif', Is_Protected: false },
+        { ID_Pengguna: 'USR-005', NIK_Operator: 'BNI-0301', Nama_Lengkap: 'Andi Wijaya', Role: 'Logistik & Gudang', Shift: 'Shift 1', Status: 'Aktif', Is_Protected: false }
+      ],
+      auditLog: [
+        { Timestamp_WIB: today + ' 07:00:00', Aktor: 'BNI-0001', Aksi: 'INIT_SYSTEM', Detail: 'Mode Demo Lokal aktif', Status: 'BERHASIL' }
+      ],
+      pengaturan: [
+        { Kunci: 'INSTITUSI_NAMA', Nilai: 'PT. Bagus Nusantara Indah', Keterangan: 'Nama perusahaan' },
+        { Kunci: 'INSTITUSI_ALAMAT', Nilai: 'Kawasan Industri Bogor (#PLANT-BOGOR-01)', Keterangan: 'Alamat pabrik' },
+        { Kunci: 'AUTO_REFRESH_SEC', Nilai: '60', Keterangan: 'Interval sinkronisasi UI' }
+      ],
+      secretsStatus: {
+        FONNTE_TOKEN: { ada: false, masked: '' },
+        WHATSAPP_SENDER: { ada: false, masked: '' },
+        WEBHOOK_SECRET: { ada: true, masked: 'whsc••••••9a1' },
+        DOC_CENTER_URL: { ada: false, masked: '' },
+        DOC_CENTER_HMAC_KEY: { ada: false, masked: '' }
+      },
+      deTemplates: [
+        { id: 'TPL-001', kode: 'SPK-RESMI', nama: 'Surat Perintah Kerja Resmi', modul: 'PRODUKSI', engine: 'docs', fileId: 'DEMO-DOC-ID-01', bidang: JSON.stringify([{ key: 'PERIHAL', label: 'PERIHAL', type: 'text' }, { key: 'TUJUAN', label: 'TUJUAN', type: 'text' }, { key: 'ISI', label: 'ISI', type: 'textarea' }]), slotTtd: JSON.stringify(['1']), versi: 1, aktif: 'TRUE' }
+      ],
+      dePejabat: [
+        { id: 'PJB-001', nama: 'Ir. Hendra Wijaya', jabatan: 'Plant Manager', nip: '19820411001', email: 'hendra@bni-plant.co.id', aktif: 'TRUE' }
+      ],
+      deDokumen: [
+        { id: 'DOC-0001', templateId: 'TPL-001', versi: 1, nomor: '001/SPK-RESMI/BNI/XII/2026', status: 'TERBIT', dataIsian: '{"PERIHAL":"Instruksi Produksi Batch Des"}', kodeVerifikasi: 'BNI89X72KLMNOP45QRST', hashPdf: 'e3b0c44298fc1c149afbf4c8996fb924', terbit: today + ' 08:15:00', oleh: 'BNI-0001' }
+      ]
+    };
+    localStorage.setItem(DEMO_KEY, JSON.stringify(db));
+    return db;
+  }
+
+  function saveDemoDB(db) {
+    localStorage.setItem(DEMO_KEY, JSON.stringify(db));
+  }
+
+  function demoDispatch(action, data, token) {
+    return new Promise(function(resolve, reject) {
+      var db = getDemoDB();
+      var today = new Date().toISOString().slice(0, 10);
+      var ym = today.slice(0, 7).replace('-', '');
+
+      if (action === 'publicTelemetry') {
+        return resolve({ success: true, data: { plantId: '#PLANT-BOGOR-01', operationalPct: 92, activeLines: 3, activeSpkCount: db.spk.filter(function(s) { return s.Status !== 'Selesai QC'; }).length } });
+      }
+      if (action === 'login') {
+        if (!data.nik || !data.password) return reject(new Error('NIK dan Kata Sandi wajib diisi.'));
+        var usr = db.pengguna.find(function(u) { return u.NIK_Operator.toUpperCase() === data.nik.toUpperCase() && u.Role === data.role; }) ||
+          { ID_Pengguna: 'USR-DEMO', NIK_Operator: data.nik.toUpperCase(), Nama_Lengkap: data.nik.toUpperCase() + ' (' + data.role + ')', Role: data.role, Shift: 'Shift 1' };
+        var sess = { id: usr.ID_Pengguna, nik: usr.NIK_Operator, nama: usr.Nama_Lengkap, role: usr.Role, shift: usr.Shift, ws: data.workstation || 'WS-MAIN-01', exp: Date.now() + 21600000 };
+        var tok = btoa(JSON.stringify(sess)) + '.demosig';
+        db.auditLog.unshift({ Timestamp_WIB: today + ' ' + new Date().toTimeString().slice(0, 8), Aktor: sess.nik, Aksi: 'LOGIN_DEMO', Detail: 'Login sebagai ' + sess.role, Status: 'BERHASIL' });
+        saveDemoDB(db);
+        return resolve({ success: true, data: { token: tok, user: sess } });
+      }
+
+      var user = null;
+      try { user = JSON.parse(atob(String(token || '').split('.')[0])); } catch (e) {}
+      if (!user) return reject(new Error('Sesi tidak valid. Silakan login kembali.'));
+
+      if (action === 'bootstrap') {
+        var namaBln = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
+        var map = {};
+        db.spk.forEach(function(r) {
+          var thn = Number(r.Tanggal.slice(0, 4)), bln = Number(r.Tanggal.slice(5, 7)), k = thn + '_' + bln + '_' + r.Lini;
+          if (!map[k]) map[k] = { Tahun: thn, Bulan_Index: bln, Nama_Bulan: namaBln[bln - 1], Lini: r.Lini, Output_Selesai: 0, Output_Proses: 0 };
+          if (r.Status === 'Selesai QC') map[k].Output_Selesai += Number(r.Qty_Target);
+          else map[k].Output_Proses += Number(r.Qty_Target);
+        });
+        return resolve({
+          success: true,
+          data: Object.assign({}, db, { user: user, plantId: '#PLANT-BOGOR-01', trenProduksi: Object.values(map) })
+        });
+      }
+
+      if (action === 'getReport') {
+        var rows = db.spk.filter(function(r) {
+          if (data.lini && data.lini !== 'ALL' && r.Lini !== data.lini) return false;
+          if (data.mode === 'harian') return r.Tanggal === data.tanggal;
+          if (data.mode === 'bulanan') return r.Tanggal.slice(0, 7) === data.tanggal.slice(0, 7);
+          if (data.mode === 'tahunan') return r.Tanggal.slice(0, 4) === data.tanggal.slice(0, 4);
+          return true;
+        });
+        var sel = rows.reduce(function(a, b) { return a + (b.Status === 'Selesai QC' ? Number(b.Qty_Target) : 0); }, 0);
+        return resolve({ success: true, data: { mode: data.mode, totalSpk: rows.length, totalSelesai: sel, utilisasiPct: Math.min(100, Math.round((sel / 115000) * 1000) / 10), countRework: rows.filter(function(x) { return x.Status === 'Rework'; }).length, totalSuratJalan: db.suratJalan.length, rows: rows } });
+      }
+
+      if (action === 'createSPK') {
+        var kode = 'SPK-' + ym + '-' + ('00' + (db.spk.length + 1)).slice(-3);
+        db.spk.unshift({ ID_SPK: 'SPK-' + (101 + db.spk.length), Kode_SPK: kode, Pelanggan: data.Pelanggan, SKU: data.SKU, Nama_Produk: data.Nama_Produk, Qty_Target: Number(data.Qty_Target), Satuan: data.Satuan || 'Kg', Lini: data.Lini, Batch: data.Batch, Status: 'Antrean', Catatan_QC: '', Tanggal: data.Tanggal || today });
+        saveDemoDB(db);
+        return resolve({ success: true, data: { kode: kode } });
+      }
+      if (action === 'updateSPKStatus') {
+        var spk = db.spk.find(function(x) { return x.ID_SPK === data.ID_SPK; });
+        if (spk) { spk.Status = data.Status; if (data.Catatan_QC !== undefined) spk.Catatan_QC = data.Catatan_QC; saveDemoDB(db); }
+        return resolve({ success: true, data: {} });
+      }
+      if (action === 'deleteSPK') {
+        db.spk = db.spk.filter(function(x) { return x.ID_SPK !== data.ID_SPK; });
+        saveDemoDB(db);
+        return resolve({ success: true, data: {} });
+      }
+      if (action === 'saveKapasitas') {
+        var kExist = db.kapasitas.find(function(k) { return Number(k.Tahun) === Number(data.Tahun) && Number(k.Bulan_Index) === Number(data.Bulan_Index) && k.Lini === data.Lini; });
+        if (kExist) kExist.Kapasitas_Target = Number(data.Kapasitas_Target);
+        else db.kapasitas.push({ ID_Kapasitas: 'KAP-' + data.Tahun + '-' + data.Lini, Tahun: Number(data.Tahun), Bulan_Index: Number(data.Bulan_Index), Lini: data.Lini, Kapasitas_Target: Number(data.Kapasitas_Target), Satuan: 'Kg', Jam_Operasi_Efektif: 480 });
+        saveDemoDB(db);
+        return resolve({ success: true, data: {} });
+      }
+      if (action === 'createBahanBaku') {
+        var s = Number(data.Stok_Saat_Ini), r = Number(data.Stok_Min_ROP);
+        db.bahanBaku.push({ ID_Material: 'MAT-' + ('00' + (db.bahanBaku.length + 1)).slice(-3), Kode_Material: data.Kode_Material, Nama_Material: data.Nama_Material, Kategori: data.Kategori, Lokasi_Rak: data.Lokasi_Rak, Stok_Saat_Ini: s, Stok_Min_ROP: r, Satuan: data.Satuan, Supplier: data.Supplier, Status_ROP: s <= r * 0.5 ? 'Kritis' : (s <= r ? 'Menipis' : 'Aman') });
+        saveDemoDB(db);
+        return resolve({ success: true, data: {} });
+      }
+      if (action === 'createPR') {
+        var prKode = 'PR-' + ym + '-' + ('00' + (db.purchaseRequests.length + 1)).slice(-3);
+        db.purchaseRequests.unshift({ ID_PR: 'PR-' + (101 + db.purchaseRequests.length), Kode_PR: prKode, Kode_Material: data.Kode_Material, Nama_Material: data.Nama_Material, Qty_Ajuan: Number(data.Qty_Ajuan), Satuan: data.Satuan, Supplier: data.Supplier, Pemohon: user.nama, Status_PR: 'Diajukan', Tanggal_Ajuan: today });
+        saveDemoDB(db);
+        return resolve({ success: true, data: { kode: prKode } });
+      }
+      if (action === 'updatePRStatus') {
+        var pr = db.purchaseRequests.find(function(x) { return x.ID_PR === data.ID_PR; });
+        if (pr && pr.Status_PR !== 'Diterima' && data.Status_PR === 'Diterima') {
+          var mat = db.bahanBaku.find(function(m) { return m.Kode_Material === pr.Kode_Material; });
+          if (mat) { mat.Stok_Saat_Ini = Number(mat.Stok_Saat_Ini) + Number(pr.Qty_Ajuan); mat.Status_ROP = mat.Stok_Saat_Ini <= mat.Stok_Min_ROP ? 'Menipis' : 'Aman'; }
+        }
+        if (pr) pr.Status_PR = data.Status_PR;
+        saveDemoDB(db);
+        return resolve({ success: true, data: {} });
+      }
+      if (action === 'createMasterProduk') {
+        db.masterProduk.push({ SKU: data.SKU, Nama_Produk: data.Nama_Produk, Kategori: data.Kategori, Satuan: data.Satuan, Berat_Netto_Kg: Number(data.Berat_Netto_Kg), Harga_HPP: Number(data.Harga_HPP), Status: 'Aktif' });
+        saveDemoDB(db);
+        return resolve({ success: true, data: {} });
+      }
+      if (action === 'saveBomRecipe') {
+        var bKode = 'BOM-' + data.SKU + '-V1';
+        var bEx = db.bomResep.find(function(b) { return b.Kode_BOM === bKode; });
+        if (bEx) Object.assign(bEx, data, { Kode_BOM: bKode });
+        else db.bomResep.push(Object.assign({}, data, { Kode_BOM: bKode }));
+        saveDemoDB(db);
+        return resolve({ success: true, data: { kode: bKode } });
+      }
+      if (action === 'createSuratJalan') {
+        var sjNo = 'SJ-' + ym + '-' + ('00' + (db.suratJalan.length + 1)).slice(-3);
+        var spkRef = db.spk.find(function(x) { return x.Kode_SPK === data.Kode_SPK; });
+        db.suratJalan.unshift({ No_SJ: sjNo, Kode_SPK: data.Kode_SPK, Pelanggan: spkRef ? spkRef.Pelanggan : '-', Tujuan: data.Tujuan, Qty_Kirim: Number(data.Qty_Kirim), Satuan: spkRef ? spkRef.Satuan : 'Kg', Ekspedisi: data.Ekspedisi, No_Polisi: data.No_Polisi, Tanggal_Kirim: data.Tanggal_Kirim || today, Status_Kirim: 'Terbit/Dikirim' });
+        saveDemoDB(db);
+        return resolve({ success: true, data: { noSj: sjNo } });
+      }
+      if (action === 'saveUser') {
+        db.pengguna.push({ ID_Pengguna: 'USR-' + ('00' + (db.pengguna.length + 1)).slice(-3), NIK_Operator: data.NIK_Operator, Nama_Lengkap: data.Nama_Lengkap, Role: data.Role, Shift: data.Shift || 'Shift 1', Status: 'Aktif', Is_Protected: false });
+        saveDemoDB(db);
+        return resolve({ success: true, data: {} });
+      }
+      if (action === 'saveSecrets') {
+        Object.keys(data).forEach(function(k) {
+          if (data[k] === '__HAPUS__') db.secretsStatus[k] = { ada: false, masked: '' };
+          else if (data[k]) db.secretsStatus[k] = { ada: true, masked: data[k].slice(0, 4) + '••••••' + data[k].slice(-3) };
+        });
+        saveDemoDB(db);
+        return resolve({ success: true, data: { secretsStatus: db.secretsStatus } });
+      }
+      if (action === 'migrasiScan') {
+        return resolve({ success: true, data: { dryRun: true, report: [{ sheet: 'Master_Produk', tambah: 2, perbarui: 1, lewati: 3 }, { sheet: 'Bahan_Baku', tambah: 1, perbarui: 0, lewati: 4 }] } });
+      }
+      if (action === 'deCreateDokumen') {
+        var docId = 'DOC-' + ('000' + (db.deDokumen.length + 1)).slice(-4);
+        db.deDokumen.unshift({ id: docId, templateId: data.templateId, versi: 1, nomor: 'DRAF', status: 'MENUNGGU_TTD', dataIsian: JSON.stringify(data.dataIsian || {}), kodeVerifikasi: '', terbit: '', oleh: user.nik });
+        saveDemoDB(db);
+        return resolve({ success: true, data: { id: docId } });
+      }
+      if (action === 'deSignDokumen' || action === 'deBypassDokumen') {
+        var doc = db.deDokumen.find(function(d) { return d.id === data.dokumenId; });
+        if (doc) {
+          doc.status = 'TERBIT';
+          doc.nomor = ('00' + db.deDokumen.length).slice(-3) + '/SPK-RESMI/BNI/XII/2026';
+          doc.kodeVerifikasi = 'BNI' + Math.random().toString(36).substring(2, 12).toUpperCase();
+          doc.terbit = today + ' ' + new Date().toTimeString().slice(0, 8);
+          saveDemoDB(db);
+        }
+        return resolve({ success: true, data: { nomor: doc ? doc.nomor : '', kodeVerifikasi: doc ? doc.kodeVerifikasi : '' } });
+      }
+      if (action === 'verifyDoc') {
+        var found = db.deDokumen.find(function(d) { return d.kodeVerifikasi === data.kode && d.status === 'TERBIT'; });
+        return resolve({ success: true, data: found ? { valid: true, nomor: found.nomor, terbit: found.terbit, institusi: 'PT. Bagus Nusantara Indah (#PLANT-BOGOR-01)' } : { valid: false } });
+      }
+      if (action === 'resetDatabase') {
+        db.spk = []; db.purchaseRequests = []; db.suratJalan = [];
+        saveDemoDB(db);
+        return resolve({ success: true, data: {} });
+      }
+      return resolve({ success: true, data: {} });
+    });
+  }
+
+  window.API = { call: callApi, clearSwr: clearSwr, isDemoMode: isDemoMode };
+})();
