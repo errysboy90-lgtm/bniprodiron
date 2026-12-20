@@ -112,7 +112,7 @@ function openWorkstationModal() {
     '<option value="Logistik & Gudang">Logistik & Gudang</option></select></label>' +
     '<label style="font-size:12px;">Stasiun Kerja<select id="m-login-ws" style="width:100%;margin-top:4px;">' +
     '<option value="WS-MAIN-01">WS-MAIN-01</option><option value="WS-LINI-UNP">WS-LINI-UNP</option>' +
-    '<option value="WS-LINI-B">WS-LINI-B</option><option value="WS-LINI-C">WS-LINI-C</option><option value="WS-LINI-D">WS-LINI-D</option>' +
+    '<option value="WS-LINI-BEUGEL">WS-LINI-BEUGEL</option><option value="WS-LINI-ARM-BRACE">WS-LINI-ARM-BRACE</option><option value="WS-LINI-KLEM">WS-LINI-KLEM</option>' +
     '<option value="WS-QC-LAB">WS-QC-LAB</option><option value="WS-GUDANG">WS-GUDANG</option></select></label>' +
     '<label style="font-size:12px;">NIK Operator<input type="text" id="m-login-nik" value="BNI-0001" required style="width:100%;margin-top:4px;"></label>' +
     '<label style="font-size:12px;">Kata Sandi<input type="password" id="m-login-pass" placeholder="Masukkan kata sandi" required style="width:100%;margin-top:4px;"></label>' +
@@ -313,7 +313,7 @@ function renderKapasitasGrid(thn, bln, liniFilter) {
   var d = APP_STATE.data;
   var targetYear = thn === 'ALL' ? new Date().getFullYear() : Number(thn);
   var targetMonth = bln === 'ALL' ? (new Date().getMonth() + 1) : Number(bln);
-  var lines = liniFilter === 'ALL' ? ['UNP', 'B', 'C', 'D'] : [liniFilter];
+  var lines = liniFilter === 'ALL' ? ['UNP', 'Beugel', 'Arm Brace', 'Klem'] : [liniFilter];
 
   document.getElementById('kapasitas-grid').innerHTML = lines.map(function(ln) {
     var kb = d.kapasitas.find(function(k) { return Number(k.Tahun) === targetYear && Number(k.Bulan_Index) === targetMonth && k.Lini === ln; });
@@ -640,7 +640,7 @@ function openKapasitasModal() {
     '<form onsubmit="submitKapasitas(event)" class="form-grid">' +
     '<label style="font-size:12px;">Tahun<input type="number" id="kap-thn" value="2026" required style="width:100%;margin-top:4px;"></label>' +
     '<label style="font-size:12px;">Bulan<select id="kap-bln" style="width:100%;margin-top:4px;">' + NAMA_BULAN.map(function(n, i) { return '<option value="' + (i + 1) + '"' + ((i + 1) === curMonth ? ' selected' : '') + '>' + n + '</option>'; }).join('') + '</select></label>' +
-    '<label style="font-size:12px;">Lini<select id="kap-lini" style="width:100%;margin-top:4px;"><option value="UNP">Lini UNP</option><option value="B">Lini B</option><option value="C">Lini C</option><option value="D">Lini D</option></select></label>' +
+    '<label style="font-size:12px;">Lini<select id="kap-lini" style="width:100%;margin-top:4px;"><option value="UNP">Lini UNP</option><option value="Beugel">Lini Beugel</option><option value="Arm Brace">Lini Arm Brace</option><option value="Klem">Lini Klem</option></select></label>' +
     '<label style="font-size:12px;">Satuan<select id="kap-satuan" style="width:100%;margin-top:4px;"><option value="Kg">Kg</option><option value="Ton">Ton</option><option value="Pcs">Pcs</option><option value="Zak">Zak</option><option value="Unit">Unit</option></select></label>' +
     '<label style="font-size:12px;">Target Bulanan<input type="number" id="kap-target-bulan" placeholder="Contoh: 45000" min="1" style="width:100%;margin-top:4px;"></label>' +
     '<label style="font-size:12px;">Target Tahunan<input type="number" id="kap-target-tahun" placeholder="Contoh: 540000" min="1" style="width:100%;margin-top:4px;"></label>' +
