@@ -166,9 +166,17 @@
         return resolve({ success: true, data: { plantId: '#PLANT-BOGOR-01', operationalPct: 92, activeLines: 3, activeSpkCount: db.spk.filter(function(s) { return s.Status !== 'Selesai QC'; }).length } });
       }
       if (action === 'login') {
-        if (!data.nik || !data.password) return reject(new Error('NIK dan Kata Sandi wajib diisi.'));
-        var usr = db.pengguna.find(function(u) { return u.NIK_Operator.toUpperCase() === data.nik.toUpperCase() && u.Role === data.role; }) ||
-          { ID_Pengguna: 'USR-DEMO', NIK_Operator: data.nik.toUpperCase(), Nama_Lengkap: data.nik.toUpperCase() + ' (' + data.role + ')', Role: data.role, Shift: 'Shift 1' };
+        if (!data.nik || !data.password) return reject(new Error('NIK/Nama dan Kata Sandi wajib diisi.'));
+        var q = String(data.nik).trim().toUpperCase();
+        var usr = db.pengguna.find(function(u) {
+          return (String(u.NIK_Operator || '').toUpperCase() === q || String(u.Nama_Lengkap || '').toUpperCase() === q || String(u.ID_Pengguna || '').toUpperCase() === q) && u.Role === data.role;
+        });
+        if (usr && usr.Password && usr.Password !== data.password) {
+          return reject(new Error('Kata Sandi tidak sesuai.'));
+        }
+        if (!usr) {
+          usr = { ID_Pengguna: 'USR-DEMO', NIK_Operator: q, Nama_Lengkap: q + ' (' + data.role + ')', Role: data.role, Shift: 'Shift 1' };
+        }
         var sess = { id: usr.ID_Pengguna, nik: usr.NIK_Operator, nama: usr.Nama_Lengkap, role: usr.Role, shift: usr.Shift, ws: data.workstation || 'WS-MAIN-01', exp: Date.now() + 21600000 };
         var tok = btoa(JSON.stringify(sess)) + '.demosig';
         db.auditLog.unshift({ Timestamp_WIB: today + ' ' + new Date().toTimeString().slice(0, 8), Aktor: sess.nik, Aksi: 'LOGIN_DEMO', Detail: 'Login sebagai ' + sess.role, Status: 'BERHASIL' });
@@ -275,9 +283,9 @@
       if (action === 'saveUser') {
         if (data.ID_Pengguna) {
           var ex = db.pengguna.find(function(u) { return u.ID_Pengguna === data.ID_Pengguna; });
-          if (ex) { ex.Nama_Lengkap = data.Nama_Lengkap; ex.Role = data.Role; ex.Status = data.Status || 'Aktif'; }
+          if (ex) { ex.Nama_Lengkap = data.Nama_Lengkap; ex.Role = data.Role; ex.Status = data.Status || 'Aktif'; if (data.Password) ex.Password = data.Password; }
         } else {
-          db.pengguna.push({ ID_Pengguna: 'USR-' + ('00' + (db.pengguna.length + 1)).slice(-3), Nama_Lengkap: data.Nama_Lengkap, Role: data.Role, Status: data.Status || 'Aktif', Is_Protected: false });
+          db.pengguna.push({ ID_Pengguna: 'USR-' + ('00' + (db.pengguna.length + 1)).slice(-3), Nama_Lengkap: data.Nama_Lengkap, Role: data.Role, Password: data.Password || '', Status: data.Status || 'Aktif', Is_Protected: false });
         }
         saveDemoDB(db);
         return resolve({ success: true, data: {} });

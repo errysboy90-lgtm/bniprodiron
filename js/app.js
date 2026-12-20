@@ -114,7 +114,7 @@ function openWorkstationModal() {
     '<option value="WS-MAIN-01">WS-MAIN-01</option><option value="WS-LINI-UNP">WS-LINI-UNP</option>' +
     '<option value="WS-LINI-BEUGEL">WS-LINI-BEUGEL</option><option value="WS-LINI-ARM-BRACE">WS-LINI-ARM-BRACE</option><option value="WS-LINI-KLEM">WS-LINI-KLEM</option>' +
     '<option value="WS-QC-LAB">WS-QC-LAB</option><option value="WS-GUDANG">WS-GUDANG</option></select></label>' +
-    '<label style="font-size:12px;">NIK Operator<input type="text" id="m-login-nik" value="BNI-0001" required style="width:100%;margin-top:4px;"></label>' +
+    '<label style="font-size:12px;">NIK / Nama Pengguna<input type="text" id="m-login-nik" value="BNI-0001" placeholder="NIK atau Nama Lengkap" required style="width:100%;margin-top:4px;"></label>' +
     '<label style="font-size:12px;">Kata Sandi<div class="pass-wrap" style="margin-top:4px;"><input type="password" id="m-login-pass" placeholder="Masukkan kata sandi" required><button type="button" class="pass-eye-btn" onclick="togglePass(\'m-login-pass\')" aria-label="Lihat Sandi"><i data-lucide="eye"></i></button></div></label>' +
     '<div id="m-login-err" class="lp-login-error hidden"></div>' +
     '<button type="submit" class="btn-amber">Masuk ke Workspace</button></form>';
