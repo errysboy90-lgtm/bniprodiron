@@ -294,6 +294,7 @@ function switchTab(tabId) {
   toggleSidebar(false);
   if (tabId === 'laporan') reloadCurrentReport();
   if (tabId === 'cetak-a4') renderA4Preview();
+  if (tabId === 'studio' && window.StudioUI) StudioUI.init();
 }
 
 /* ================= RENDER SEMUA MODUL ================= */

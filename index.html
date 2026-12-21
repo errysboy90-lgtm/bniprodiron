@@ -9,6 +9,8 @@
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
   <script src="https://unpkg.com/lucide@latest"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
   <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
@@ -266,6 +268,7 @@
         <button class="nav-item" data-tab="laporan" onclick="switchTab('laporan')"><i data-lucide="file-bar-chart"></i> Laporan Harian–Tahunan</button>
         <button class="nav-item" data-tab="cetak-a4" onclick="switchTab('cetak-a4')"><i data-lucide="printer"></i> Cetak Resmi A4</button>
         <button class="nav-item" data-tab="surat-resmi" onclick="switchTab('surat-resmi')"><i data-lucide="file-signature"></i> Surat Menyurat (Doc Engine)</button>
+        <button class="nav-item" data-tab="studio" onclick="switchTab('studio')"><i data-lucide="layers"></i> Studio Dokumen Massal</button>
 
         <div class="nav-group-label">Tata Kelola &amp; Sistem</div>
         <button class="nav-item" data-tab="pengguna" onclick="switchTab('pengguna')" id="nav-pengguna"><i data-lucide="users"></i> Pengguna &amp; Audit Log</button>
@@ -557,6 +560,47 @@
           </div>
         </section>
 
+        <!-- TAB: STUDIO DOKUMEN MASSAL (GAS STUDIO DOKUMEN) -->
+        <section id="tab-studio" class="tab-panel">
+          <div class="card">
+            <div class="card-head">
+              <h3>Studio Dokumen Massal (Desain PNG + Data Otomatis → PDF)</h3>
+              <div id="st-jenis-tabs" class="report-tabs"></div>
+            </div>
+            <div style="display:grid;grid-template-columns:240px 1fr 240px;gap:14px;align-items:start;">
+              <div class="bom-modal-sec">
+                <strong style="font-size:12px;">Template &amp; Kolom Data</strong>
+                <div id="st-tpl-list" style="display:flex;flex-direction:column;gap:6px;"></div>
+                <label class="btn-outline btn-sm" style="cursor:pointer;">Unggah PNG Baru<input type="file" accept="image/png,image/jpeg" hidden onchange="StudioUI.unggahPng(this)"></label>
+                <strong style="font-size:12px;margin-top:6px;">Tambah Kolom ke Kanvas</strong>
+                <div id="st-kunci-btns" style="display:flex;flex-wrap:wrap;gap:6px;"></div>
+              </div>
+              <div class="bom-modal-sec" style="align-items:center;">
+                <div style="display:flex;justify-content:space-between;width:100%;align-items:center;gap:8px;flex-wrap:wrap;">
+                  <div style="display:flex;gap:6px;align-items:center;">
+                    <button type="button" class="btn-outline btn-sm" onclick="StudioUI.gantiContoh(-1)">‹</button>
+                    <span id="st-sample-label" class="mono muted">Contoh</span>
+                    <button type="button" class="btn-outline btn-sm" onclick="StudioUI.gantiContoh(1)">›</button>
+                  </div>
+                  <div style="display:flex;gap:6px;">
+                    <button type="button" class="btn-outline btn-sm" onclick="StudioUI.resetBawaan()">Tata Letak Bawaan</button>
+                    <button type="button" class="btn-amber btn-sm" onclick="StudioUI.simpanTemplate()">Simpan Template</button>
+                  </div>
+                </div>
+                <div style="position:relative;max-width:100%;overflow:auto;border:1px solid var(--border-subtle);border-radius:8px;">
+                  <canvas id="st-canvas" style="display:block;max-width:100%;height:auto;"></canvas>
+                  <div id="st-overlay" style="position:absolute;inset:0;"></div>
+                </div>
+              </div>
+              <div class="bom-modal-sec">
+                <strong style="font-size:12px;">Properti Kolom Terpilih</strong>
+                <div id="st-props"></div>
+              </div>
+            </div>
+          </div>
+          <div class="card" id="st-rentang-box"></div>
+        </section>
+
         <!-- TAB: PENGGUNA & AUDIT LOG -->
         <section id="tab-pengguna" class="tab-panel">
           <div class="card">
@@ -695,6 +739,8 @@
 
   <script src="js/config.js"></script>
   <script src="js/api.js"></script>
+  <script src="js/docgen.js"></script>
+  <script src="js/studio.js"></script>
   <script src="js/app.js"></script>
 </body>
 </html>

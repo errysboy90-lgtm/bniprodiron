@@ -7,7 +7,7 @@
   var _swrCache = {};
   var _freshBootstrap = null;
   var SWR_TTL_MS = 30000;
-  var READ_ACTIONS = { publicTelemetry: 1, bootstrap: 1, getReport: 1, verifyDoc: 1, deListTemplates: 1, deListDokumen: 1 };
+  var READ_ACTIONS = { publicTelemetry: 1, bootstrap: 1, getReport: 1, verifyDoc: 1, deListTemplates: 1, deListDokumen: 1, 'tpl.list': 1, 'doc.data': 1, 'file.get': 1 };
 
   function isDemoMode() {
     var url = (window.APP_CONFIG && window.APP_CONFIG.GAS_URL) ? window.APP_CONFIG.GAS_URL.trim() : '';
@@ -421,6 +421,62 @@
       if (action === 'verifyDoc') {
         var found = db.deDokumen.find(function(d) { return d.kodeVerifikasi === data.kode && d.status === 'TERBIT'; });
         return resolve({ success: true, data: found ? { valid: true, nomor: found.nomor, terbit: found.terbit, institusi: 'PT. Bagus Nusantara Indah (#PLANT-BOGOR-01)' } : { valid: false } });
+      }
+      if (action === 'tpl.list') {
+        db.templatesDesain = db.templatesDesain || [];
+        var tList = data.jenis ? db.templatesDesain.filter(function(t) { return t.Jenis === data.jenis; }) : db.templatesDesain;
+        return resolve({ success: true, data: { templates: tList } });
+      }
+      if (action === 'tpl.save') {
+        db.templatesDesain = db.templatesDesain || [];
+        if (data.TemplateID) {
+          var exT = db.templatesDesain.find(function(t) { return t.TemplateID === data.TemplateID; });
+          if (exT) Object.assign(exT, data);
+        } else {
+          var tId = 'TPL-' + ('00' + (db.templatesDesain.length + 1)).slice(-3);
+          var hasAct = db.templatesDesain.some(function(t) { return t.Jenis === data.Jenis && t.Aktif === 'TRUE'; });
+          db.templatesDesain.push(Object.assign({}, data, { TemplateID: tId, Aktif: hasAct ? 'FALSE' : 'TRUE' }));
+        }
+        saveDemoDB(db);
+        return resolve({ success: true, data: {} });
+      }
+      if (action === 'tpl.setAktif') {
+        db.templatesDesain = db.templatesDesain || [];
+        var tgt = db.templatesDesain.find(function(t) { return t.TemplateID === data.TemplateID; });
+        if (tgt) db.templatesDesain.forEach(function(t) { if (t.Jenis === tgt.Jenis) t.Aktif = (t.TemplateID === data.TemplateID) ? 'TRUE' : 'FALSE'; });
+        saveDemoDB(db);
+        return resolve({ success: true, data: {} });
+      }
+      if (action === 'tpl.delete') {
+        db.templatesDesain = (db.templatesDesain || []).filter(function(t) { return t.TemplateID !== data.TemplateID; });
+        saveDemoDB(db);
+        return resolve({ success: true, data: {} });
+      }
+      if (action === 'doc.data') {
+        db.templatesDesain = db.templatesDesain || [];
+        var jenis = data.jenis || 'LABEL_PRODUK';
+        var tpls = db.templatesDesain.filter(function(t) { return t.Jenis === jenis; });
+        var aktif = data.TemplateID ? tpls.find(function(t) { return t.TemplateID === data.TemplateID; }) : (tpls.find(function(t) { return t.Aktif === 'TRUE'; }) || tpls[0] || null);
+        var dRows = [];
+        if (jenis === 'LABEL_PRODUK' || jenis === 'KARTU_SPK') {
+          dRows = db.spk.map(function(s) { return { id: s.ID_SPK, kode_spk: s.Kode_SPK, pelanggan: s.Pelanggan, produk: s.Nama_Produk, qty: s.Qty_Target + ' ' + s.Satuan, lini: 'Lini ' + s.Lini, status: s.Status, tanggal: s.Tanggal, qr: s.Kode_SPK }; });
+        } else if (jenis === 'SURAT_JALAN') {
+          dRows = db.suratJalan.map(function(j) { return { id: j.No_SJ, no_sj: j.No_SJ, kode_spk: j.Kode_SPK, pelanggan: j.Pelanggan, tujuan: j.Tujuan, qty: j.Qty_Kirim + ' ' + j.Satuan, ekspedisi: j.Ekspedisi, nopol: j.No_Polisi, tanggal: j.Tanggal_Kirim, qr: j.No_SJ }; });
+        } else if (jenis === 'ID_OPERATOR') {
+          dRows = db.pengguna.map(function(u) { return { id: u.ID_Pengguna, nama: u.Nama_Lengkap, role: u.Role, qr: u.ID_Pengguna }; });
+        }
+        return resolve({ success: true, data: { jenis: jenis, template: aktif, templates: tpls, rows: dRows } });
+      }
+      if (action === 'file.upload') {
+        db.demoFiles = db.demoFiles || {};
+        var fId = 'DEMO-PNG-' + Date.now();
+        db.demoFiles[fId] = 'data:' + (data.mime || 'image/png') + ';base64,' + String(data.base64 || '').replace(/^data:[^;]+;base64,/, '');
+        saveDemoDB(db);
+        return resolve({ success: true, data: { fileId: fId } });
+      }
+      if (action === 'file.get') {
+        db.demoFiles = db.demoFiles || {};
+        return resolve({ success: true, data: { dataUrl: db.demoFiles[data.fileId] || '' } });
       }
       if (action === 'resetDatabase') {
         db.spk = []; db.purchaseRequests = []; db.suratJalan = [];
