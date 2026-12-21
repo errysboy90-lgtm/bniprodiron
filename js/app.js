@@ -22,6 +22,7 @@ document.addEventListener('DOMContentLoaded', function() {
   }
   startClockWIB();
   initDefaultDates();
+  API.keepWarm();
   loadPublicTelemetry();
   restoreSession();
 });
@@ -141,8 +142,12 @@ function handleLogin(e, mode) {
       token: res.data.token,
       expiresAt: Date.now() + (6 * 3600 * 1000)
     }));
+    if (res.data.bootstrap) {
+      APP_STATE.data = res.data.bootstrap;
+      localStorage.setItem('bni_bootstrap_cache', JSON.stringify(res.data.bootstrap));
+    }
     closeModal();
-    enterWorkspace();
+    enterWorkspace(!!res.data.bootstrap);
   }).catch(function(err) {
     errEl.textContent = err.message;
     errEl.classList.remove('hidden');
@@ -208,10 +213,17 @@ function handleLogout() {
   document.getElementById('landing-view').classList.remove('hidden');
 }
 
-function enterWorkspace() {
+function enterWorkspace(skipNetwork) {
   document.getElementById('landing-view').classList.add('hidden');
   document.getElementById('app-view').classList.remove('hidden');
   startIdleWatcher();
+  API.keepWarm();
+
+  if (skipNetwork && APP_STATE.data) {
+    applyRBACUI();
+    renderAllModules();
+    return;
+  }
 
   // Instant UX: muat snapshot localStorage seketika (0ms), lalu sinkronisasi latar belakang
   var cached = localStorage.getItem('bni_bootstrap_cache');
@@ -228,6 +240,15 @@ function enterWorkspace() {
 }
 
 function refreshData(force) {
+  var fresh = API.consumeFreshBootstrap();
+  if (fresh) {
+    APP_STATE.data = fresh;
+    APP_STATE.user = fresh.user;
+    localStorage.setItem('bni_bootstrap_cache', JSON.stringify(fresh));
+    applyRBACUI();
+    renderAllModules();
+    return;
+  }
   if (force) API.clearSwr();
   API.call('bootstrap', {}, APP_STATE.token, { swr: !force, dedupe: true }).then(function(res) {
     APP_STATE.data = res.data;

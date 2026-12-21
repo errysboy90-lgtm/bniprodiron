@@ -5,23 +5,72 @@
 (function() {
   var _inFlight = {};
   var _swrCache = {};
+  var _freshBootstrap = null;
   var SWR_TTL_MS = 30000;
+  var READ_ACTIONS = { publicTelemetry: 1, bootstrap: 1, getReport: 1, verifyDoc: 1, deListTemplates: 1, deListDokumen: 1 };
 
   function isDemoMode() {
     var url = (window.APP_CONFIG && window.APP_CONFIG.GAS_URL) ? window.APP_CONFIG.GAS_URL.trim() : '';
     return !url || url.indexOf('https://script.google.com/') !== 0;
   }
 
+  function keepWarm() {
+    if (isDemoMode()) return;
+    try {
+      var last = Number(sessionStorage.getItem('bni_warm_ts') || '0');
+      if (Date.now() - last < 240000) return;
+      sessionStorage.setItem('bni_warm_ts', String(Date.now()));
+      fetch(window.APP_CONFIG.GAS_URL + '?w=1', { mode: 'no-cors' }).catch(function() {});
+    } catch (e) {}
+  }
+
+  function fetchWithRetry(bodyObj, isRead, attempt) {
+    var ctrl = window.AbortController ? new AbortController() : null;
+    var timer = setTimeout(function() { if (ctrl) ctrl.abort(); }, 45000);
+    return fetch(window.APP_CONFIG.GAS_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify(bodyObj),
+      redirect: 'follow',
+      signal: ctrl ? ctrl.signal : undefined
+    })
+    .then(function(r) {
+      clearTimeout(timer);
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      return r.json();
+    })
+    .then(function(json) {
+      if (!json.success) {
+        if (String(json.message || '').indexOf('sibuk') !== -1 && attempt < 2) {
+          return new Promise(function(res) { setTimeout(res, 700 * (attempt + 1)); }).then(function() {
+            return fetchWithRetry(bodyObj, isRead, attempt + 1);
+          });
+        }
+        throw new Error(json.message || 'Permintaan gagal');
+      }
+      if (json.sesudah) _freshBootstrap = json.sesudah;
+      return json;
+    })
+    .catch(function(err) {
+      clearTimeout(timer);
+      if (isRead && attempt < 2) {
+        return new Promise(function(res) { setTimeout(res, 600 * (attempt + 1)); }).then(function() {
+          return fetchWithRetry(bodyObj, isRead, attempt + 1);
+        });
+      }
+      throw err;
+    });
+  }
+
   function callApi(action, data, token, opts) {
     opts = opts || {};
+    var isRead = !!READ_ACTIONS[action];
     var cacheKey = action + ':' + JSON.stringify(data || {});
 
-    // In-flight deduplication untuk request identik
     if (opts.dedupe && _inFlight[cacheKey]) {
       return _inFlight[cacheKey];
     }
 
-    // SWR hit jika masih segar
     if (opts.swr && _swrCache[cacheKey] && (Date.now() - _swrCache[cacheKey].ts < SWR_TTL_MS)) {
       return Promise.resolve(_swrCache[cacheKey].res);
     }
@@ -30,19 +79,9 @@
     if (isDemoMode()) {
       promise = demoDispatch(action, data, token);
     } else {
-      promise = fetch(window.APP_CONFIG.GAS_URL, {
-        method: 'POST',
-        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-        body: JSON.stringify({ action: action, token: token || '', data: data || {} })
-      })
-      .then(function(r) {
-        if (!r.ok) throw new Error('HTTP ' + r.status);
-        return r.json();
-      })
-      .then(function(json) {
-        if (!json.success) throw new Error(json.message || 'Permintaan gagal');
-        return json;
-      });
+      var bodyObj = { action: action, token: token || '', data: data || {} };
+      if (!isRead && token) bodyObj._sesudah = 'bootstrap';
+      promise = fetchWithRetry(bodyObj, isRead, 0);
     }
 
     if (opts.dedupe) {
@@ -52,11 +91,19 @@
     if (opts.swr) {
       promise.then(function(res) { _swrCache[cacheKey] = { ts: Date.now(), res: res }; });
     }
+    if (!isRead) _swrCache = {};
     return promise;
+  }
+
+  function consumeFreshBootstrap() {
+    var b = _freshBootstrap;
+    _freshBootstrap = null;
+    return b;
   }
 
   function clearSwr() {
     _swrCache = {};
+    _freshBootstrap = null;
   }
 
   /* ================= LOCAL DEMO FALLBACK (SAAT GAS_URL BELUM DIISI) ================= */
@@ -384,5 +431,5 @@
     });
   }
 
-  window.API = { call: callApi, clearSwr: clearSwr, isDemoMode: isDemoMode };
+  window.API = { call: callApi, clearSwr: clearSwr, isDemoMode: isDemoMode, keepWarm: keepWarm, consumeFreshBootstrap: consumeFreshBootstrap };
 })();
