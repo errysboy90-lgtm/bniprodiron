@@ -220,14 +220,17 @@
       if (action === 'login') {
         if (!data.nik || !data.password) return reject(new Error('NIK/Nama dan Kata Sandi wajib diisi.'));
         var q = String(data.nik).trim().toUpperCase();
+        var reqRole = String(data.role || '').trim();
         var usr = db.pengguna.find(function(u) {
-          return (String(u.NIK_Operator || '').toUpperCase() === q || String(u.Nama_Lengkap || '').toUpperCase() === q || String(u.ID_Pengguna || '').toUpperCase() === q) && u.Role === data.role;
+          var matchId = (String(u.NIK_Operator || '').toUpperCase() === q || String(u.Nama_Lengkap || '').toUpperCase() === q || String(u.ID_Pengguna || '').toUpperCase() === q);
+          return matchId && (!reqRole || u.Role === reqRole);
         });
         if (usr && usr.Password && usr.Password !== data.password) {
           return reject(new Error('Kata Sandi tidak sesuai.'));
         }
         if (!usr) {
-          usr = { ID_Pengguna: 'USR-DEMO', NIK_Operator: q, Nama_Lengkap: q + ' (' + data.role + ')', Role: data.role, Shift: 'Shift 1' };
+          var fallbackRole = reqRole || 'Superadmin';
+          usr = { ID_Pengguna: 'USR-DEMO', NIK_Operator: q, Nama_Lengkap: q + ' (' + fallbackRole + ')', Role: fallbackRole, Shift: 'Shift 1' };
         }
         var sess = { id: usr.ID_Pengguna, nik: usr.NIK_Operator, nama: usr.Nama_Lengkap, role: usr.Role, shift: usr.Shift, ws: data.workstation || 'WS-MAIN-01', exp: Date.now() + 21600000 };
         var tok = btoa(JSON.stringify(sess)) + '.demosig';

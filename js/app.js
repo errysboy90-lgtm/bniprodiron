@@ -126,9 +126,11 @@ function openWorkstationModal() {
 function handleLogin(e, mode) {
   e.preventDefault();
   var isModal = mode === 'modal';
+  var roleEl = document.getElementById(isModal ? 'm-login-role' : 'login-role');
+  var wsEl = document.getElementById(isModal ? 'm-login-ws' : 'login-ws');
   var payload = {
-    role: document.getElementById(isModal ? 'm-login-role' : 'login-role').value,
-    workstation: document.getElementById(isModal ? 'm-login-ws' : 'login-ws').value,
+    role: roleEl ? roleEl.value : '',
+    workstation: wsEl ? wsEl.value : 'WS-MAIN-01',
     nik: document.getElementById(isModal ? 'm-login-nik' : 'login-nik').value.trim(),
     password: document.getElementById(isModal ? 'm-login-pass' : 'login-pass').value
   };

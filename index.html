@@ -192,26 +192,10 @@
       <div class="lp-container lp-login-banner-inner">
         <div class="lp-login-copy">
           <h2>Mulai Akses Sistem Operasi Pabrik</h2>
-          <p>Gerbang otorisasi resmi <strong>BNI CORE V4.8-OPS</strong>. Masuk menggunakan peran, stasiun kerja, dan NIK operator Anda.</p>
+          <p>Gerbang otorisasi resmi <strong>BNI CORE V4.8-OPS</strong>. Masuk menggunakan NIK / Nama Pengguna dan Kata Sandi Anda.</p>
         </div>
         <form id="login-form" class="lp-login-pill-box" onsubmit="handleLogin(event, 'inline')">
           <div class="lp-login-fields">
-            <select id="login-role" required aria-label="Peran Sistem">
-              <option value="Superadmin">Superadmin</option>
-              <option value="Admin">Admin (Terbatas)</option>
-              <option value="Operator Produksi">Operator Produksi</option>
-              <option value="Quality Control (QC)">Quality Control (QC)</option>
-              <option value="Logistik & Gudang">Logistik &amp; Gudang</option>
-            </select>
-            <select id="login-ws" aria-label="Stasiun Kerja">
-              <option value="WS-MAIN-01">WS-MAIN-01</option>
-              <option value="WS-LINI-UNP">WS-LINI-UNP</option>
-              <option value="WS-LINI-BEUGEL">WS-LINI-BEUGEL</option>
-              <option value="WS-LINI-ARM-BRACE">WS-LINI-ARM-BRACE</option>
-              <option value="WS-LINI-KLEM">WS-LINI-KLEM</option>
-              <option value="WS-QC-LAB">WS-QC-LAB</option>
-              <option value="WS-GUDANG">WS-GUDANG</option>
-            </select>
             <input type="text" id="login-nik" placeholder="NIK / Nama Pengguna" value="BNI-0001" required>
             <div class="lp-pass-wrap">
               <input type="password" id="login-pass" placeholder="Kata Sandi" required>

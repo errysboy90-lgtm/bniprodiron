@@ -205,7 +205,7 @@ body {
 .lp-login-copy h2 { font-size: 26px; font-weight: 800; margin-bottom: 8px; }
 .lp-login-copy p { color: #CBD5E1; font-size: 14px; }
 .lp-login-pill-box { background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.18); border-radius: 12px; padding: 14px; backdrop-filter: blur(8px); }
-.lp-login-fields { display: grid; grid-template-columns: 1fr 1fr 1fr 1fr auto; gap: 8px; align-items: center; }
+.lp-login-fields { display: grid; grid-template-columns: 1fr 1fr auto; gap: 8px; align-items: center; }
 .lp-login-fields select, .lp-login-fields input { background: #fff; color: #091E26; border: none; border-radius: 6px; padding: 10px; font-size: 13px; width: 100%; }
 .lp-pass-wrap, .pass-wrap { position: relative; width: 100%; }
 .pass-wrap input { width: 100%; padding-right: 38px; }
