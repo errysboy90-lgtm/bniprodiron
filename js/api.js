@@ -7,7 +7,8 @@
   var _swrCache = {};
   var _freshBootstrap = null;
   var SWR_TTL_MS = 30000;
-  var READ_ACTIONS = { publicTelemetry: 1, bootstrap: 1, getReport: 1, verifyDoc: 1, deListTemplates: 1, deListDokumen: 1, 'tpl.list': 1, 'doc.data': 1, 'file.get': 1 };
+  var READ_ACTIONS = { publicTelemetry: 1, bootstrap: 1, getReport: 1, verifyDoc: 1, deListTemplates: 1, deListDokumen: 1, 'tpl.list': 1, 'doc.data': 1, 'file.get': 1, 'akses.get': 1 };
+  var _lastAksesRefresh = 0;
 
   function isDemoMode() {
     var url = (window.APP_CONFIG && window.APP_CONFIG.GAS_URL) ? window.APP_CONFIG.GAS_URL.trim() : '';
@@ -41,6 +42,10 @@
     })
     .then(function(json) {
       if (!json.success) {
+        if (json.reason === 'AKSES_DIVISI' && Date.now() - _lastAksesRefresh > 15000) {
+          _lastAksesRefresh = Date.now();
+          if (window.refreshData) setTimeout(function() { window.refreshData(true); }, 100);
+        }
         if (String(json.message || '').indexOf('sibuk') !== -1 && attempt < 2) {
           return new Promise(function(res) { setTimeout(res, 700 * (attempt + 1)); }).then(function() {
             return fetchWithRetry(bodyObj, isRead, attempt + 1);
@@ -477,6 +482,43 @@
       if (action === 'file.get') {
         db.demoFiles = db.demoFiles || {};
         return resolve({ success: true, data: { dataUrl: db.demoFiles[data.fileId] || '' } });
+      }
+      if (action === 'akses.get') {
+        var dRoles = ['Admin', 'Operator Produksi', 'Quality Control (QC)', 'Logistik & Gudang'];
+        var dFitur = [
+          { id: 'dashboard', label: 'Dashboard & Kapasitas', menu: ['dashboard'], ubah: true },
+          { id: 'spk', label: 'Perintah Produksi (SPK) & QC', menu: ['spk'], ubah: true },
+          { id: 'surat_jalan', label: 'Surat Jalan Armada', menu: ['surat-jalan'], ubah: true },
+          { id: 'bahan_baku', label: 'Bahan Baku & Kontrol ROP', menu: ['bahan-baku'], ubah: true },
+          { id: 'pr', label: 'Purchase Request (PR / PO)', menu: ['pr'], ubah: true },
+          { id: 'produk', label: 'Master Produk Jadi (SKU)', menu: ['produk'], ubah: true },
+          { id: 'bom', label: 'BOM Resep & Simulator HPP', menu: ['bom'], ubah: true },
+          { id: 'laporan', label: 'Laporan Multi-Periode & Cetak A4', menu: ['laporan', 'cetak-a4'], ubah: false },
+          { id: 'surat_resmi', label: 'Surat Menyurat (Doc Engine)', menu: ['surat-resmi'], ubah: true },
+          { id: 'studio', label: 'Studio Dokumen Massal', menu: ['studio'], ubah: true },
+          { id: 'pengguna', label: 'Pengguna & Audit Log', menu: ['pengguna'], ubah: false }
+        ];
+        var dAtur = {};
+        dRoles.forEach(function(r) {
+          var p = db.pengaturan.find(function(x) { return x.Kunci === 'AKSES_PERAN_' + r; });
+          dAtur[r] = (p && p.Nilai) ? JSON.parse(p.Nilai) : null;
+        });
+        var dSubjek = dRoles.map(function(r) {
+          var b = {};
+          dFitur.forEach(function(f) { b[f.id] = r === 'Admin' ? (f.ubah ? 'crud' : 'baca') : (f.id === 'pengguna' ? 'tidak' : 'baca'); });
+          return { id: r, nama: r, anggota: db.pengguna.filter(function(u) { return u.Role === r; }).length, peran: r, bawaan: b };
+        });
+        return resolve({ success: true, data: { mode: 'peran', kebal: ['Superadmin'], fitur: dFitur, subjek: dSubjek, atur: dAtur } });
+      }
+      if (action === 'akses.simpan') {
+        Object.keys(data.atur || {}).forEach(function(r) {
+          var key = 'AKSES_PERAN_' + r;
+          var val = data.atur[r] ? JSON.stringify(data.atur[r]) : '';
+          var p = db.pengaturan.find(function(x) { return x.Kunci === key; });
+          if (p) p.Nilai = val; else db.pengaturan.push({ Kunci: key, Nilai: val, Keterangan: 'Hak akses khusus peran ' + r });
+        });
+        saveDemoDB(db);
+        return resolve({ success: true, data: {} });
       }
       if (action === 'resetDatabase') {
         db.spk = []; db.purchaseRequests = []; db.suratJalan = [];

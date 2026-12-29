@@ -272,6 +272,7 @@
 
         <div class="nav-group-label">Tata Kelola &amp; Sistem</div>
         <button class="nav-item" data-tab="pengguna" onclick="switchTab('pengguna')" id="nav-pengguna"><i data-lucide="users"></i> Pengguna &amp; Audit Log</button>
+        <button class="nav-item superadmin-only hidden" data-tab="akses" onclick="switchTab('akses')"><i data-lucide="shield-check"></i> Hak Akses Role</button>
         <button class="nav-item superadmin-only hidden" data-tab="pengaturan" onclick="switchTab('pengaturan')"><i data-lucide="settings"></i> Pengaturan, Rahasia &amp; Migrasi</button>
       </nav>
 
@@ -647,6 +648,11 @@
           </div>
         </section>
 
+        <!-- TAB: HAK AKSES ROLE (SUPERADMIN) -->
+        <section id="tab-akses" class="tab-panel">
+          <div id="akses-root"></div>
+        </section>
+
         <!-- TAB: PENGATURAN, RAHASIA SCRIPT PROPERTIES & MIGRASI (SUPERADMIN) -->
         <section id="tab-pengaturan" class="tab-panel">
           <div class="card">
@@ -741,6 +747,7 @@
   <script src="js/api.js"></script>
   <script src="js/docgen.js"></script>
   <script src="js/studio.js"></script>
+  <script src="js/akses.js"></script>
   <script src="js/app.js"></script>
 </body>
 </html>

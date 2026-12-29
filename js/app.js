@@ -279,6 +279,21 @@ function applyRBACUI() {
   });
   var navUser = document.getElementById('nav-pengguna');
   if (navUser) navUser.classList.toggle('hidden', !(isSuper || u.role === 'Admin'));
+
+  // Terapkan menu dinamis dari gas-hak-akses-role (me.aksesMenu)
+  if (!isSuper && u.aksesMenu) {
+    document.querySelectorAll('.nav-item[data-tab]').forEach(function(btn) {
+      var tab = btn.getAttribute('data-tab');
+      if (u.aksesMenu[tab] !== undefined) {
+        btn.classList.toggle('hidden', u.aksesMenu[tab] === 'tidak');
+      }
+    });
+    var curActive = document.querySelector('.tab-panel.active');
+    if (curActive) {
+      var curId = curActive.id.replace('tab-', '');
+      if (u.aksesMenu[curId] === 'tidak' && curId !== 'dashboard') switchTab('dashboard');
+    }
+  }
 }
 
 function switchTab(tabId) {
@@ -295,6 +310,7 @@ function switchTab(tabId) {
   if (tabId === 'laporan') reloadCurrentReport();
   if (tabId === 'cetak-a4') renderA4Preview();
   if (tabId === 'studio' && window.StudioUI) StudioUI.init();
+  if (tabId === 'akses' && window.AksesUI) AksesUI.init();
 }
 
 /* ================= RENDER SEMUA MODUL ================= */
